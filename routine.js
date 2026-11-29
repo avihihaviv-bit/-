@@ -100,18 +100,26 @@
     return -1;
   }
   function openLate() {
-    var list = todayList(), si = startIndex(list), delay = 10;
+    var list = todayList(), si = startIndex(list), delay = 10, takeFrom = null;
     var m = U().openModal('', { noFocus: true });
     function paint() {
       if (si < 0) { m.innerHTML = '<h3>⏰ אני מאחר</h3><p class="page-sub">אין יותר פעילויות היום שאפשר להזיז.</p><div class="modal-actions"><button class="btn btn-ghost btn-block" id="lt-x">סגור</button></div>'; m.querySelector('#lt-x').addEventListener('click', api().closeModal); return; }
-      var plan = C.planDelay(list, si, delay);
+      var REST = /מנוחה|הפסקה|חופשי|פנאי|זמן פנוי/;
+      var auto = C.planDelay(list, si, delay);
+      var needAsk = auto.leftover > 0;
+      var plan = takeFrom ? C.planDelay(list, si, delay, function (t) { return t.id === takeFrom || REST.test(t.title || ''); }) : auto;
+      var later = list.slice(si + 1).filter(function (t) { return !t.done; });
       m.innerHTML = '<h3>⏰ אני מאחר</h3><p class="page-sub">בכמה דקות? הפעילויות זזות קדימה רק להיום, עד המנוחה הבאה, והמנוחה מתקצרת.</p>' +
         '<div class="lt-chips">' + [5, 10, 15, 20, 30, 45].map(function (n) { return '<button class="ft-chip' + (n === delay ? ' on' : '') + '" data-lt="' + n + '">' + n + ' דק׳</button>'; }).join('') +
           '<label class="lt-custom"><input type="number" id="lt-in" min="1" max="180" value="' + delay + '" inputmode="numeric"> דק׳</label></div>' +
         '<div class="lt-preview">' + plan.changes.map(function (c) { return '<div class="lt-row' + (plan.absorbedBy && plan.absorbedBy.id === c.id ? ' rest' : '') + '"><span>' + esc(c.title) + '</span><span class="num" dir="ltr"><s>' + c.from + '</s> → <b>' + c.to + '</b></span></div>'; }).join('') + '</div>' +
+        (needAsk && later.length ? '<div class="lt-ask"><b>' + (auto.absorbedBy ? 'המנוחה קצרה מדי.' : 'אין מנוחה בהמשך היום.') + ' ממה לקחת את הזמן?</b><div class="page-sub">הפעילות שתבחר תתקצר, ומה שאחריה יישאר בזמן.</div><div class="lt-chips">' +
+          later.map(function (t) { return '<button class="ft-chip' + (takeFrom === t.id ? ' on' : '') + '" data-take="' + t.id + '">' + esc(t.time + ' ' + t.title) + '</button>'; }).join('') +
+          '<button class="ft-chip' + (!takeFrom ? ' on' : '') + '" data-take="">לא לקצר, להזיז הכל</button></div></div>' : '') +
         '<div class="lt-sum">' + (plan.absorbedBy ? (plan.leftover ? '⚠️ ה"' + esc(plan.absorbedBy.title) + '" קצרה מדי וספגה רק ' + plan.absorbedBy.shortenedBy + ' דק׳, ושאר הפעילויות זזות ב-' + plan.leftover + ' דק׳.' : '✓ ה"' + esc(plan.absorbedBy.title) + '" מתקצרת ב-' + plan.absorbedBy.shortenedBy + ' דק׳, ומה שאחריה נשאר בזמן.') : (plan.leftover ? '⚠️ אין מנוחה בהמשך היום, אז כל הפעילויות זזות ב-' + delay + ' דק׳.' : '')) + '</div>' +
         '<div class="modal-actions"><button class="btn btn-primary btn-block" id="lt-go">' + ic('check') + 'הזז ' + plan.changes.length + ' פעילויות</button><button class="btn btn-ghost" id="lt-x" aria-label="ביטול">' + ic('x') + '</button></div>';
       U().on(m, '[data-lt]', 'click', function (b) { delay = +b.dataset.lt; paint(); });
+      U().on(m, '[data-take]', 'click', function (b) { takeFrom = b.dataset.take || null; paint(); });
       var inp = m.querySelector('#lt-in'); inp.addEventListener('change', function () { var v = Math.round(+inp.value); if (v >= 1 && v <= 180) { delay = v; paint(); } });
       m.querySelector('#lt-x').addEventListener('click', api().closeModal);
       m.querySelector('#lt-go').addEventListener('click', function () {
