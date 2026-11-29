@@ -91,6 +91,55 @@
   }
   F.openActivity = openActivity;
 
+  /* ---------- running late: shift today only, the next rest absorbs it ---------- */
+  function todayList() { var k = U().todayKey(); return (S().tasksByDate[k] || []).slice().sort(function (a, b) { return a.time.localeCompare(b.time); }); }
+  function startIndex(list) {
+    var now = api().nowNextLater().now, d = new Date(), nm = d.getHours() * 60 + d.getMinutes();
+    if (now && !now.done) { var i = list.indexOf(now); if (i < 0) i = list.map(function (x) { return x.id; }).indexOf(now.id); if (i >= 0) return i; }
+    for (var j = 0; j < list.length; j++) { var p = list[j].time.split(':'); if (!list[j].done && (+p[0]) * 60 + (+p[1]) >= nm) return j; }
+    return -1;
+  }
+  function openLate() {
+    var list = todayList(), si = startIndex(list), delay = 10;
+    var m = U().openModal('', { noFocus: true });
+    function paint() {
+      if (si < 0) { m.innerHTML = '<h3>⏰ אני מאחר</h3><p class="page-sub">אין יותר פעילויות היום שאפשר להזיז.</p><div class="modal-actions"><button class="btn btn-ghost btn-block" id="lt-x">סגור</button></div>'; m.querySelector('#lt-x').addEventListener('click', api().closeModal); return; }
+      var plan = C.planDelay(list, si, delay);
+      m.innerHTML = '<h3>⏰ אני מאחר</h3><p class="page-sub">בכמה דקות? הפעילויות זזות קדימה רק להיום, עד המנוחה הבאה, והמנוחה מתקצרת.</p>' +
+        '<div class="lt-chips">' + [5, 10, 15, 20, 30, 45].map(function (n) { return '<button class="ft-chip' + (n === delay ? ' on' : '') + '" data-lt="' + n + '">' + n + ' דק׳</button>'; }).join('') +
+          '<label class="lt-custom"><input type="number" id="lt-in" min="1" max="180" value="' + delay + '" inputmode="numeric"> דק׳</label></div>' +
+        '<div class="lt-preview">' + plan.changes.map(function (c) { return '<div class="lt-row' + (plan.absorbedBy && plan.absorbedBy.id === c.id ? ' rest' : '') + '"><span>' + esc(c.title) + '</span><span class="num" dir="ltr"><s>' + c.from + '</s> → <b>' + c.to + '</b></span></div>'; }).join('') + '</div>' +
+        '<div class="lt-sum">' + (plan.absorbedBy ? (plan.leftover ? '⚠️ ה"' + esc(plan.absorbedBy.title) + '" קצרה מדי וספגה רק ' + plan.absorbedBy.shortenedBy + ' דק׳, ושאר הפעילויות זזות ב-' + plan.leftover + ' דק׳.' : '✓ ה"' + esc(plan.absorbedBy.title) + '" מתקצרת ב-' + plan.absorbedBy.shortenedBy + ' דק׳, ומה שאחריה נשאר בזמן.') : (plan.leftover ? '⚠️ אין מנוחה בהמשך היום, אז כל הפעילויות זזות ב-' + delay + ' דק׳.' : '')) + '</div>' +
+        '<div class="modal-actions"><button class="btn btn-primary btn-block" id="lt-go">' + ic('check') + 'הזז ' + plan.changes.length + ' פעילויות</button><button class="btn btn-ghost" id="lt-x" aria-label="ביטול">' + ic('x') + '</button></div>';
+      U().on(m, '[data-lt]', 'click', function (b) { delay = +b.dataset.lt; paint(); });
+      var inp = m.querySelector('#lt-in'); inp.addEventListener('change', function () { var v = Math.round(+inp.value); if (v >= 1 && v <= 180) { delay = v; paint(); } });
+      m.querySelector('#lt-x').addEventListener('click', api().closeModal);
+      m.querySelector('#lt-go').addEventListener('click', function () {
+        var byId = {}; list.forEach(function (t) { byId[t.id] = t; });
+        var prev = {}; plan.changes.forEach(function (c) { prev[c.id] = c.from; byId[c.id].time = c.to; });
+        S().delayUndo = S().delayUndo || {}; S().delayUndo[U().todayKey()] = { prev: prev, minutes: delay, at: Date.now() };
+        save(); api().closeModal(); api().toast('הלוח של היום זז ב-' + delay + ' דק׳', 'success'); api().rerender();
+      });
+    }
+    paint();
+  }
+  function undoLate() {
+    var k = U().todayKey(), u = (S().delayUndo || {})[k]; if (!u) return;
+    (S().tasksByDate[k] || []).forEach(function (t) { if (u.prev[t.id]) t.time = u.prev[t.id]; });
+    delete S().delayUndo[k]; save(); api().toast('השעות חזרו למקור'); api().rerender();
+  }
+  var prevSched = F.hooks.schedule;
+  F.hooks.schedule = function (el) {
+    if (prevSched) prevSched(el);
+    var bar = el.querySelector('.fx-routine-bar > div:last-child') || el.querySelector('.page-head');
+    if (!bar || el.querySelector('#lt-btn')) return;
+    var b = document.createElement('button'); b.className = 'btn btn-ghost btn-sm'; b.id = 'lt-btn'; b.textContent = '⏰ אני מאחר';
+    b.addEventListener('click', openLate); bar.appendChild(b);
+    var u = (S().delayUndo || {})[U().todayKey()];
+    if (u) { var ub = document.createElement('button'); ub.className = 'btn btn-ghost btn-sm'; ub.id = 'lt-undo'; ub.textContent = '↩ בטל הזזה (' + u.minutes + ' דק׳)'; ub.addEventListener('click', undoLate); bar.appendChild(ub); }
+  };
+  F.openLate = openLate;
+
   // dashboard "now" card: add a details button
   var prevDash = F.hooks.dashboard;
   F.hooks.dashboard = function (el) {

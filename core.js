@@ -434,6 +434,31 @@
   function weekStartKey(k) { return addDays(k, -parseKey(k).getDay()); }
 
 
+  /* ---------- running late: shift today's routine until the next rest absorbs it ----------
+     list: today's items sorted by time [{id,time,title,done}], startIdx: first item to move.
+     Items move forward by `delay` minutes; the first rest/free item after them also starts later
+     but the item AFTER the rest keeps its time, so the rest gets shorter. If the rest is too short
+     (kept at least 5 min), whatever is left keeps shifting past it. */
+  var REST_RE = /מנוחה|הפסקה|חופשי|פנאי|זמן פנוי|רביצה|נחה/;
+  function toMin(t) { var p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function toTime(m) { m = Math.max(0, Math.min(1439, Math.round(m))); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function planDelay(list, startIdx, delay, isRest) {
+    isRest = isRest || function (t) { return REST_RE.test(t.title || ''); };
+    var changes = [], left = delay, absorbedBy = null;
+    for (var i = startIdx; i < list.length && left > 0; i++) {
+      var t = list[i], from = toMin(t.time);
+      changes.push({ id: t.id, title: t.title, from: t.time, to: toTime(from + left) });
+      if (isRest(t) && i > startIdx - 1 && i !== startIdx) {
+        var next = list[i + 1];
+        var restLen = next ? toMin(next.time) - from : 60;
+        var canAbsorb = Math.max(0, restLen - 5);
+        absorbedBy = { id: t.id, title: t.title, shortenedBy: Math.min(left, canAbsorb), restLen: restLen };
+        left = Math.max(0, left - canAbsorb);
+      }
+    }
+    return { changes: changes, absorbedBy: absorbedBy, leftover: left };
+  }
+
   /* ---------- routine activity details ----------
      A description belongs to the activity NAME, so it shows on every day that has that activity.
      A note written on a single day's instance (task.notes) overrides it for that day only. */
@@ -551,7 +576,7 @@
   }
 
   return {
-    activityKey: activityKey, activityInfo: activityInfo,
+    planDelay: planDelay, activityKey: activityKey, activityInfo: activityInfo,
     localCoachReply: localCoachReply,
     estimateFood: estimateFood, estimateMeals: estimateMeals, shoppingList: shoppingList,
     e1rm: e1rm, parseRepRange: parseRepRange, suggestNext: suggestNext, nextSplitIndex: nextSplitIndex, weekStartKey: weekStartKey,

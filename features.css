@@ -554,3 +554,13 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .ft-technote { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent-2) 14%, var(--surface)); font-size: 13px; }
 .ft-tech-badge { font-size: 12px; color: var(--accent); margin-inline-start: 6px; white-space: nowrap; }
 .ft-row-note { display: block; font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+
+.lt-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.lt-custom { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.lt-custom input { width: 64px; min-height: 36px; text-align: center; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; }
+.lt-preview { max-height: 40vh; overflow-y: auto; border-radius: 12px; background: var(--surface-2); padding: 4px 10px; }
+.lt-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.lt-row:last-child { border-bottom: none; }
+.lt-row s { color: var(--text-faint); }
+.lt-row.rest { color: var(--accent); font-weight: 600; }
+.lt-sum { margin: 10px 2px 0; font-size: 13px; color: var(--text-soft); }

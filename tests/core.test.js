@@ -186,3 +186,16 @@ test('activity details: keyed by normalised name, day note overrides, migrate ad
   s.activityNotes.x = { text: 'keep' };
   assert.strictEqual(C.migrate(s).activityNotes.x.text, 'keep');
 });
+
+test('running late: shifts until the next rest, which gets shorter', () => {
+  const L = [{ id: 'a', time: '08:00', title: 'למידה' }, { id: 'b', time: '09:00', title: 'פסנתר' }, { id: 'c', time: '10:00', title: 'מנוחה' }, { id: 'd', time: '10:30', title: 'אימון' }];
+  const r = C.planDelay(L, 0, 10);
+  assert.deepStrictEqual(r.changes.map(c => c.id + c.to), ['a08:10', 'b09:10', 'c10:10']);
+  assert.strictEqual(r.absorbedBy.id, 'c'); assert.strictEqual(r.absorbedBy.shortenedBy, 10); assert.strictEqual(r.leftover, 0);
+  const big = C.planDelay(L, 0, 40);
+  assert.strictEqual(big.changes.find(c => c.id === 'd').to, '10:45');
+  assert.strictEqual(big.leftover, 15);
+  const none = C.planDelay([{ id: 'x', time: '20:00', title: 'למידה' }], 0, 10);
+  assert.strictEqual(none.absorbedBy, null); assert.strictEqual(none.leftover, 10);
+  assert.strictEqual(C.planDelay([{ id: 'r', time: '12:00', title: 'מנוחה' }, { id: 'z', time: '13:00', title: 'x' }], 0, 10).changes.length, 2, 'a rest you are late for does not absorb itself');
+});
