@@ -429,7 +429,8 @@
     var preReps = ui.logReps != null ? ui.logReps : (sug ? sug.reps : (lastSet ? lastSet.reps : ''));
     var ses = FS().sessions.slice().sort(function (a, b) { return b.endedAt - a.endedAt; });
     body.innerHTML =
-      '<div class="card ft-quick"><h3>רישום תרגיל</h3><p class="page-sub" style="margin-top:0;">כל תרגיל שתרצה: שם, משקל וחזרות. נשמר ביומן, והשם נשמר לפעם הבאה.</p>' +
+      myWorkoutHtml() +
+      '<div class="card ft-quick fx-card-gap" id="ft-quick-card"><h3>רישום תרגיל</h3><p class="page-sub" style="margin-top:0;">כל תרגיל שתרצה: שם, משקל וחזרות. נשמר ביומן, והשם נשמר לפעם הבאה.</p>' +
         '<div class="ft-field" data-field="lg-name"><label class="ft-field-l" for="lg-name">1. איזה תרגיל?</label>' +
           '<input type="text" class="ft-name-in" id="lg-name" maxlength="40" value="' + esc(name) + '" placeholder="הקלד שם תרגיל (כל שם) או בחר למטה" autocomplete="off" list="lg-names" aria-describedby="err-lg-name">' +
           '<div class="ft-err" id="err-lg-name" role="alert"></div>' +
@@ -437,13 +438,17 @@
           (names.length ? '<div class="ft-chips-l page-sub">התרגילים שלך:</div><div class="ft-chips ft-chips-wrap" role="list">' + (ui.allChips ? names : names.slice(0, 10)).map(function (n) { return '<button type="button" class="ft-chip' + (n === name ? ' on' : '') + '" data-pickname="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + (names.length > 10 ? '<button type="button" class="ft-chip ft-chip-more" id="lg-more">' + (ui.allChips ? 'פחות' : 'עוד ' + (names.length - 10)) + '</button>' : '') + '</div>' : '') +
         '</div>' +
         (name ? '<div class="ft-ctx">' + (last ? '<div>' + (sameDay ? 'היום עד עכשיו' : 'פעם קודמת') + ' (' + U().relDate(last.date) + '): <b><bdi>' + last.sets.map(function (x) { return fmtSet(x, type); }).join(' , ') + '</bdi></b></div>' : '<div>תרגיל חדש. התחל במשקל שאפשר לבצע בו את כל החזרות נקי.</div>') +
-          (sug ? '<div class="ft-sug ft-sug-' + sug.action + '">' + (sug.action === 'up' ? '▲ ' : '→ ') + esc(sug.text) + '</div>' : '') + '</div>' : '') +
+          (sug ? '<div class="ft-sug ft-sug-' + sug.action + '">' + (sug.action === 'up' ? '▲ ' : '→ ') + esc(sug.text) + '</div>' : '') +
+          (function () { var tn = lastTechNote(name); return tn ? '<div class="ft-technote">🎯 בפעם הקודמת רצית לשפר: <b>' + esc(tn) + '</b></div>' : ''; })() + '</div>' : '') +
         '<div class="ft-field-l" style="margin-top:14px;">2. סוג</div><div class="seg fx-seg ft-type"><button type="button" data-ltype="weight" class="' + (type === 'weight' ? 'active' : '') + '">עם משקל</button><button type="button" data-ltype="bodyweight" class="' + (type === 'bodyweight' ? 'active' : '') + '">משקל גוף</button></div>' +
         '<div class="ft-field-l" style="margin-top:14px;">3. כמה?</div>' +
         '<div class="ft-input">' +
           numField('lg-kg', type === 'bodyweight' ? 'תוספת משקל' : 'משקל', 'ק״ג', preKg === '' ? '' : r1(preKg), 2.5, { optional: type === 'bodyweight', placeholder: type === 'bodyweight' ? '0' : 'כמה?' }) +
           numField('lg-reps', 'חזרות', 'חזרות', preReps, 1, { placeholder: 'כמה?' }) +
         '</div>' +
+        '<div class="ft-field-l" style="margin-top:14px;">4. איך הייתה הטכניקה?</div>' +
+        '<div class="ft-tech" role="radiogroup" aria-label="דירוג טכניקה">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="ft-tech-b' + (ui.logTech === n ? ' on' : '') + '" data-tech="' + n + '" aria-label="' + n + ' מתוך 5">' + n + '</button>'; }).join('') + '<span class="page-sub ft-tech-l">' + techLabel(ui.logTech) + '</span></div>' +
+        '<input type="text" class="ft-name-in ft-technote-in" id="lg-technote" maxlength="120" value="' + esc(ui.logTechNote || '') + '" placeholder="במה להשתפר עוד טיפה? (למשל: לרדת יותר לאט)">' +
         '<details class="ft-more"><summary>תאריך אחר</summary><input type="date" id="lg-date" value="' + (ui.logDate || tk()) + '" max="' + tk() + '"></details>' +
         '<button class="btn btn-primary btn-block ft-log-btn" id="lg-save">' + ic('check') + '<span class="ft-log-lbl">שמור סט</span></button>' +
       '</div>' +
@@ -470,18 +475,50 @@
       if (type === 'weight' && !(kg > 0)) { showErr(body, 'lg-kg', 'חסר משקל: כמה ק״ג הרמת? (תרגיל בלי משקל? בחר "משקל גוף")'); return; }
       if (!reps) { showErr(body, 'lg-reps', 'חסר מספר חזרות'); return; }
       var prevBest = Math.max.apply(null, [0].concat(setsOf(n).map(function (e) { return C.e1rm(e.kg, e.reps); })));
-      S().workoutLog.push({ id: uid(), machine: n, kg: kg, reps: reps, date: date > tk() ? tk() : date, at: date === tk() ? Date.now() : C.parseKey(date).getTime() + 12 * 3600e3 });
+      var techNote = (body.querySelector('#lg-technote').value || '').trim();
+      S().workoutLog.push({ id: uid(), machine: n, kg: kg, reps: reps, date: date > tk() ? tk() : date, at: date === tk() ? Date.now() : C.parseKey(date).getTime() + 12 * 3600e3, technique: ui.logTech || null, techNote: techNote });
+      markMyWorkout(n);
       save();
       var isPR = type === 'weight' && prevBest > 0 && C.e1rm(kg, reps) > prevBest;
       api().toast(isPR ? '🏆 שיא חדש ב' + n + '!' : 'נשמר: ' + n + ' · ' + setLabel(kg, reps, type), 'success');
-      ui.logName = n; ui.logType = type; ui.logKg = kg; ui.logReps = reps; ui.logDate = date;
+      ui.logName = n; ui.logType = type; ui.logKg = kg; ui.logReps = reps; ui.logDate = date; ui.logTech = null; ui.logTechNote = '';
       render(el);
       var r = document.querySelector('#lg-reps'); if (r) r.focus();
     });
     U().on(body, '[data-set-edit]', 'click', function (b) { openSetEditor(b.dataset.setEdit, el); });
+    U().on(body, '[data-tech]', 'click', function (b) { keepNums(); ui.logName = nameIn.value.trim(); ui.logTechNote = body.querySelector('#lg-technote').value; var v = +b.dataset.tech; ui.logTech = ui.logTech === v ? null : v; render(el); });
+    wireMyWorkout(body, el);
     U().on(body, '[data-ses-del]', 'click', function (b) {
       api().openConfirmModal('למחוק את רשומת האימון? הסטים עצמם יישארו ביומן.', function () { FS().sessions = FS().sessions.filter(function (s2) { return s2.id !== b.dataset.sesDel; }); save(); render(el); });
     });
+  }
+  function techLabel(n) { return ({ 1: 'צריך הרבה עבודה', 2: 'בסדר, יש מה לתקן', 3: 'טובה', 4: 'טובה מאוד', 5: 'מושלמת' })[n] || 'דרג 1-5 (גם כשהיא טובה, תמיד יש מה לשפר)'; }
+  function techBadge(e) { return e.technique ? ' <span class="ft-tech-badge" title="טכניקה">🎯' + e.technique + '/5</span>' : ''; }
+  function lastTechNote(name) { var n = (name || '').trim(); var w = setsOf(n).filter(function (e) { return e.techNote; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); })[0]; return w ? w.techNote : ''; }
+  /* ---- pre-workout list: written before training, kept for next time, ticked off as you go ---- */
+  function myW() { var f = FS(); if (!f.myWorkout) f.myWorkout = { items: [], doneDate: null }; var w = f.myWorkout; if (w.doneDate !== tk()) { w.items.forEach(function (x) { x.done = false; }); w.doneDate = tk(); save(); } return w; }
+  function markMyWorkout(name) { var w = myW(), k = C.activityKey(name); w.items.forEach(function (x) { if (C.activityKey(x.name) === k) x.done = true; }); }
+  function myWorkoutHtml() {
+    var w = myW(), done = w.items.filter(function (x) { return x.done; }).length;
+    return '<div class="card ft-myw"><div class="fx-row-between"><h3>📋 האימון שלי</h3>' + (w.items.length ? '<span class="page-sub">' + done + '/' + w.items.length + ' בוצעו</span>' : '') + '</div>' +
+      (w.items.length ? U().progressBar(Math.round(done / w.items.length * 100), done === w.items.length ? 'var(--success)' : null) : '<p class="page-sub" style="margin:4px 0 0;">לפני האימון כתוב את התרגילים שתעשה. הרשימה נשמרת לפעם הבאה, ומסמנים ✓ על מה שעשית.</p>') +
+      '<div class="ft-myw-list">' + w.items.map(function (x, i) {
+        return '<div class="ft-myw-row' + (x.done ? ' on' : '') + '"><button class="nt-check" data-myw-t="' + i + '" aria-pressed="' + !!x.done + '" aria-label="סמן ' + esc(x.name) + '">' + (x.done ? ic('check') : '') + '</button>' +
+          '<button class="ft-myw-name" data-myw-log="' + i + '" title="רשום סט לתרגיל הזה">' + esc(x.name) + '</button>' +
+          '<button class="fx-mini" data-myw-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="הזז למעלה">▲</button><button class="fx-mini" data-myw-del="' + i + '" aria-label="הסר">' + ic('x') + '</button></div>';
+      }).join('') + '</div>' +
+      '<div class="nt-extra-row" style="margin-top:8px;"><input type="text" class="ft-name-in" id="myw-in" maxlength="40" list="lg-names" placeholder="הוסף תרגיל לאימון"><button class="btn btn-ghost btn-sm" id="myw-add" aria-label="הוסף">' + ic('plus') + '</button></div>' +
+      (w.items.length ? '<p class="page-sub" style="margin:6px 0 0;font-size:12px;">לחיצה על שם התרגיל ממלאת אותו בטופס למטה. שמירת סט מסמנת אותו ✓ אוטומטית.</p>' : '') + '</div>';
+  }
+  function wireMyWorkout(body, el) {
+    var w = myW();
+    var add = function () { var inp = body.querySelector('#myw-in'), v = inp.value.trim(); if (!v) { inp.focus(); return; } v.split(/[,\n]/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { w.items.push({ id: uid(), name: x, done: false }); }); save(); render(el); var n = document.querySelector('#myw-in'); if (n) n.focus(); };
+    body.querySelector('#myw-add').addEventListener('click', add);
+    body.querySelector('#myw-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    U().on(body, '[data-myw-t]', 'click', function (b) { var x = w.items[+b.dataset.mywT]; x.done = !x.done; save(); if (w.items.length && w.items.every(function (y) { return y.done; })) { api().grantXPOnce('myworkout:' + tk(), 25, 'workout', {}); api().flushXP(b); api().toast('כל התרגילים בוצעו 💪', 'success'); } render(el); });
+    U().on(body, '[data-myw-del]', 'click', function (b) { w.items.splice(+b.dataset.mywDel, 1); save(); render(el); });
+    U().on(body, '[data-myw-up]', 'click', function (b) { var i = +b.dataset.mywUp, t = w.items[i]; w.items[i] = w.items[i - 1]; w.items[i - 1] = t; save(); render(el); });
+    U().on(body, '[data-myw-log]', 'click', function (b) { ui.logName = w.items[+b.dataset.mywLog].name; ui.logType = null; ui.logKg = null; ui.logReps = null; ui.logTech = null; ui.logTechNote = ''; render(el); var c = document.getElementById('ft-quick-card'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   }
   function todayListHtml() {
     var today = (S().workoutLog || []).filter(function (e) { return setDate(e) === tk(); }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
@@ -491,7 +528,7 @@
     var vol = today.reduce(function (a, e) { return a + (+e.kg || 0) * (+e.reps || 0); }, 0);
     return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>רשמת היום</h3><span class="page-sub">' + today.length + ' סטים · ' + order.length + ' תרגילים' + (vol ? ' · ' + Math.round(vol) + ' ק״ג נפח' : '') + '</span></div>' +
       order.map(function (n) {
-        return '<div class="ft-today-ex"><div class="ft-log-name">' + esc(n) + '</div>' + by[n].map(function (e, i) { return '<button class="ft-log-row" data-set-edit="' + e.id + '"><span class="fx-day-time">סט ' + (i + 1) + '</span><span class="ft-log-val">' + (+e.kg ? '<b class="num">' + r1(e.kg) + '</b> ק״ג × <b class="num">' + e.reps + '</b> חזרות' : '<b class="num">' + e.reps + '</b> חזרות (משקל גוף)') + '</span>' + ic('edit') + '</button>'; }).join('') + '</div>';
+        return '<div class="ft-today-ex"><div class="ft-log-name">' + esc(n) + '</div>' + by[n].map(function (e, i) { return '<button class="ft-log-row" data-set-edit="' + e.id + '"><span class="fx-day-time">סט ' + (i + 1) + '</span><span class="ft-log-val">' + (+e.kg ? '<b class="num">' + r1(e.kg) + '</b> ק״ג × <b class="num">' + e.reps + '</b> חזרות' : '<b class="num">' + e.reps + '</b> חזרות (משקל גוף)') + techBadge(e) + (e.techNote ? '<span class="ft-row-note">' + esc(e.techNote) + '</span>' : '') + '</span>' + ic('edit') + '</button>'; }).join('') + '</div>';
       }).join('') + '<p class="page-sub" style="margin:8px 0 0;font-size:12px;">לחיצה על סט לעריכה או מחיקה. כל ההיסטוריה בלשונית "יומן".</p></div>';
   }
   function renderJournal(body, el) {
@@ -522,9 +559,11 @@
     var m = U().openModal('<h3>עריכת סט</h3>' +
       '<div class="ft-field" data-field="se-name"><label class="ft-field-l" for="se-name">תרגיל</label><input type="text" class="ft-name-in" id="se-name" maxlength="40" value="' + esc(e.machine) + '"><div class="ft-err" id="err-se-name" role="alert"></div></div>' +
       '<div class="ft-input">' + numField('se-kg', 'משקל', 'ק״ג', +e.kg ? r1(e.kg) : '', 2.5, { optional: true }) + numField('se-reps', 'חזרות', 'חזרות', e.reps, 1) + '</div>' +
+      '<div class="field" style="margin-top:10px;"><label>טכניקה (1-5)</label><div class="ft-tech">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="ft-tech-b' + (e.technique === n ? ' on' : '') + '" data-setech="' + n + '">' + n + '</button>'; }).join('') + '</div><input type="text" class="ft-name-in" id="se-technote" maxlength="120" style="margin-top:6px;" value="' + esc(e.techNote || '') + '" placeholder="במה להשתפר?"></div>' +
       '<div class="field" style="margin-top:10px;"><label>תאריך</label><input type="date" id="se-date" value="' + setDate(e) + '" max="' + tk() + '"></div>' +
       '<div class="modal-actions"><button class="btn btn-primary btn-block" id="se-save">' + ic('check') + 'שמור</button><button class="btn btn-danger" id="se-del" aria-label="מחק סט">' + ic('trash') + '</button><button class="btn btn-ghost" id="se-x" aria-label="סגור">' + ic('x') + '</button></div>', { noFocus: true });
     wireNum(m);
+    U().on(m, '[data-setech]', 'click', function (b) { var was = b.classList.contains('on'); U().$$('[data-setech]', m).forEach(function (x) { x.classList.remove('on'); }); if (!was) b.classList.add('on'); });
     m.querySelector('#se-x').addEventListener('click', api().closeModal);
     m.querySelector('#se-del').addEventListener('click', function () { S().workoutLog = S().workoutLog.filter(function (x) { return x.id !== id; }); save(); api().closeModal(); api().toast('הסט נמחק'); render(el); });
     m.querySelector('#se-save').addEventListener('click', function () {
@@ -532,6 +571,7 @@
       if (!n) { showErr(m, 'se-name', 'חסר שם תרגיל'); return; }
       if (!reps) { showErr(m, 'se-reps', 'חסר מספר חזרות'); return; }
       e.machine = n; e.kg = +m.querySelector('#se-kg').value || 0; e.reps = reps;
+      var on = m.querySelector('[data-setech].on'); e.technique = on ? +on.dataset.setech : null; e.techNote = m.querySelector('#se-technote').value.trim();
       var d = m.querySelector('#se-date').value; if (d && d !== setDate(e)) { e.date = d; e.at = C.parseKey(d).getTime() + 12 * 3600e3; }
       save(); api().closeModal(); api().toast('הסט עודכן', 'success'); render(el);
     });

@@ -538,3 +538,19 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .rt-sheet textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .rt-day { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: 14px; cursor: pointer; }
 .rt-day input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); }
+
+/* ---- my workout checklist + technique ---- */
+.ft-myw-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.ft-myw-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--surface-2); }
+.ft-myw-row.on { background: color-mix(in srgb, var(--success) 12%, var(--surface-2)); }
+.ft-myw-row.on .nt-check { background: var(--success); border-color: var(--success); }
+.ft-myw-row.on .ft-myw-name { text-decoration: line-through; opacity: .65; }
+.ft-myw-name { flex: 1; text-align: right; border: none; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 4px; cursor: pointer; min-height: 40px; }
+.ft-tech { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.ft-tech-b { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.ft-tech-b.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ft-tech-l { font-size: 12.5px; }
+.ft-technote-in { margin-top: 8px; min-height: 44px; font-size: 14.5px; font-weight: 500; }
+.ft-technote { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent-2) 14%, var(--surface)); font-size: 13px; }
+.ft-tech-badge { font-size: 12px; color: var(--accent); margin-inline-start: 6px; white-space: nowrap; }
+.ft-row-note { display: block; font-size: 12px; color: var(--text-soft); margin-top: 2px; }
