@@ -87,7 +87,7 @@
       if (lg.day == null) lg.day = idx;
       save();
       var tt = dayTotals(k);
-      if (tt.meals && tt.mealsDone === tt.meals) { api().grantXPOnce('meals:' + k, 20, 'nutrition', {}); api().flushXP(b); api().toast('כל הארוחות של היום ✓', 'success'); }
+      if (tt.meals && tt.mealsDone === tt.meals) { var lg2 = S().habitLog || {}; if (api().habits().some(function (h) { return h.id === 'ch_menu'; }) && !((lg2.ch_menu || {})[k])) api().toggleHabit('ch_menu'); api().grantXPOnce('meals:' + k, 20, 'nutrition', {}); api().flushXP(b); api().toast('כל הארוחות של היום ✓', 'success'); }
       render(el);
     });
     var setWater = function (v) { N().water[k] = Math.max(0, Math.min(30, v)); save(); if (N().water[k] >= targets().water) { api().grantXPOnce('water:' + k, 10, 'nutrition', {}); api().flushXP(null); } render(el); };

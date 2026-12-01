@@ -565,3 +565,5 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .lt-row.rest { color: var(--accent); font-weight: 600; }
 .lt-sum { margin: 10px 2px 0; font-size: 13px; color: var(--text-soft); }
 .lt-ask { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border)); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
+.hb-big { display: flex; align-items: center; gap: 6px; }
+.hb-big-in { width: 96px; min-height: 40px; text-align: center; border-radius: 10px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; }

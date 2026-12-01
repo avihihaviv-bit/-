@@ -666,7 +666,8 @@
           var v = (st.habitValues[h.id] || {})[tk] || 0;
           return '<div class="fx-habit-row"><span class="fx-habit-emoji">' + esc(h.emoji || '✨') + '</span><div class="fx-task-body"><div class="fx-task-title">' + esc(h.name) + '</div><div class="page-sub" style="font-size:12px;">' +
             (h.freq === 'weekly' ? h.perWeek + ' פעמים בשבוע' : 'כל יום') + (h.target ? ' · יעד ' + h.target + ' ' + esc(h.unit || '') : '') + ' · ' + s.rate + '% · רצף ' + s.streak + '</div></div>' +
-            (h.target ? '<div class="fx-counter"><button class="wl-step-btn" data-hv="' + h.id + '|-1" aria-label="פחות">−</button><span class="num">' + v + '/' + h.target + '</span><button class="wl-step-btn" data-hv="' + h.id + '|1" aria-label="יותר">+</button></div>'
+            (h.target && h.target >= 100 ? '<div class="hb-big"><input type="number" inputmode="numeric" min="0" class="hb-big-in" data-hbig="' + h.id + '" value="' + (v || '') + '" placeholder="0" aria-label="כמה ' + esc(h.unit || '') + '"><span class="page-sub">/ ' + h.target.toLocaleString('he-IL') + '</span><button class="fx-mini" data-hv="' + h.id + '|1000">+1000</button></div>' :
+             h.target ? '<div class="fx-counter"><button class="wl-step-btn" data-hv="' + h.id + '|-1" aria-label="פחות">−</button><span class="num">' + v + '/' + h.target + '</span><button class="wl-step-btn" data-hv="' + h.id + '|1" aria-label="יותר">+</button></div>'
               : '<button class="fx-check' + (C.habitDoneOn(h, st.habitLog, st.habitValues, tk) ? ' on' : '') + '" data-hb-toggle="' + h.id + '" aria-label="סמן">' + (C.habitDoneOn(h, st.habitLog, st.habitValues, tk) ? ic('check') : '') + '</button>') +
             '<button class="fx-mini" data-hb-edit="' + h.id + '" aria-label="ערוך">' + ic('edit') + '</button></div>';
         }).join('') + '</div>' : '<p class="page-sub">הוסף הרגלים משלך: יומיים או שבועיים, עם יעד מספרי (למשל 8 כוסות מים) ושעת תזכורת.</p>') +
@@ -676,6 +677,16 @@
     $('#hb-new', wrap).addEventListener('click', function () { openHabitEditor(null); });
     on(wrap, '[data-hb-edit]', 'click', function (b) { openHabitEditor(custom.filter(function (h) { return h.id === b.dataset.hbEdit; })[0]); });
     on(wrap, '[data-hb-toggle]', 'click', function (b) { api.toggleHabit(b.dataset.hbToggle); api.rerender(); });
+    on(wrap, '[data-hbig]', 'change', function (inp) {
+      var h = custom.filter(function (x) { return x.id === inp.dataset.hbig; })[0];
+      st.habitValues[h.id] = st.habitValues[h.id] || {};
+      var before = C.habitDoneOn(h, st.habitLog, st.habitValues, tk);
+      st.habitValues[h.id][tk] = Math.max(0, Math.round(+inp.value || 0));
+      var after = C.habitDoneOn(h, st.habitLog, st.habitValues, tk);
+      if (after !== before) api.toggleHabit(h.id); else save();
+      if (after && !before) api.toast('🎉 הגעת ליעד ' + h.name, 'success');
+      api.rerender();
+    });
     on(wrap, '[data-hv]', 'click', function (b) {
       var p = b.dataset.hv.split('|'), h = custom.filter(function (x) { return x.id === p[0]; })[0];
       st.habitValues[h.id] = st.habitValues[h.id] || {};
@@ -1758,6 +1769,14 @@
       document.body.appendChild(fab);
       // daily auto-backup (also right after a migration bumped the schema)
       setTimeout(function () { snapshot(api.migratedFrom() ? 'before-migration' : 'daily'); }, 1500);
+      (function seedHabits() {
+        var st = S(); st.prefs = st.prefs || {};
+        if (st.prefs.seededHabitsV1) return;
+        var have = function (re) { return api.habits().some(function (h) { return re.test(h.name); }); };
+        if (!have(/צעדים/)) st.customHabits.push({ id: 'ch_steps', name: '10K צעדים', emoji: '👟', freq: 'daily', perWeek: 7, target: 10000, unit: 'צעדים', remind: '' });
+        if (!have(/תפריט/)) st.customHabits.push({ id: 'ch_menu', name: 'תפריט נכון', emoji: '🥗', freq: 'daily', perWeek: 7, target: null, unit: '', remind: '' });
+        st.prefs.seededHabitsV1 = true; api.syncHabits(); save();
+      })();
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       lastAch = Object.keys(S().gam.achievements || {}).length + S().gam.levelUps.length;
       setInterval(notifTick, 30000); setTimeout(notifTick, 3000);
