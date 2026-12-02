@@ -666,7 +666,7 @@
           var v = (st.habitValues[h.id] || {})[tk] || 0;
           return '<div class="fx-habit-row"><span class="fx-habit-emoji">' + esc(h.emoji || '✨') + '</span><div class="fx-task-body"><div class="fx-task-title">' + esc(h.name) + '</div><div class="page-sub" style="font-size:12px;">' +
             (h.freq === 'weekly' ? h.perWeek + ' פעמים בשבוע' : 'כל יום') + (h.target ? ' · יעד ' + h.target + ' ' + esc(h.unit || '') : '') + ' · ' + s.rate + '% · רצף ' + s.streak + '</div></div>' +
-            (h.target && h.target >= 100 ? '<div class="hb-big"><input type="number" inputmode="numeric" min="0" class="hb-big-in" data-hbig="' + h.id + '" value="' + (v || '') + '" placeholder="0" aria-label="כמה ' + esc(h.unit || '') + '"><span class="page-sub">/ ' + h.target.toLocaleString('he-IL') + '</span><button class="fx-mini" data-hv="' + h.id + '|1000">+1000</button></div>' :
+            (h.target && h.target >= 100 ? '<div class="hb-big"><input type="number" inputmode="numeric" min="0" class="hb-big-in" data-hbig="' + h.id + '" value="' + (v || '') + '" placeholder="0" aria-label="כמה ' + esc(h.unit || '') + '"><span class="page-sub">/ ' + h.target.toLocaleString('he-IL') + '</span><button class="fx-mini" data-hv="' + h.id + '|1000">+1000</button>' + (/צעד/.test(h.unit || h.name) ? '<button class="fx-mini hb-health" data-health="' + h.id + '" title="הדבק צעדים מקיצור הדרך של Apple Health">📋 מ-Health</button>' : '') + '</div>' :
              h.target ? '<div class="fx-counter"><button class="wl-step-btn" data-hv="' + h.id + '|-1" aria-label="פחות">−</button><span class="num">' + v + '/' + h.target + '</span><button class="wl-step-btn" data-hv="' + h.id + '|1" aria-label="יותר">+</button></div>'
               : '<button class="fx-check' + (C.habitDoneOn(h, st.habitLog, st.habitValues, tk) ? ' on' : '') + '" data-hb-toggle="' + h.id + '" aria-label="סמן">' + (C.habitDoneOn(h, st.habitLog, st.habitValues, tk) ? ic('check') : '') + '</button>') +
             '<button class="fx-mini" data-hb-edit="' + h.id + '" aria-label="ערוך">' + ic('edit') + '</button></div>';
@@ -677,6 +677,17 @@
     $('#hb-new', wrap).addEventListener('click', function () { openHabitEditor(null); });
     on(wrap, '[data-hb-edit]', 'click', function (b) { openHabitEditor(custom.filter(function (h) { return h.id === b.dataset.hbEdit; })[0]); });
     on(wrap, '[data-hb-toggle]', 'click', function (b) { api.toggleHabit(b.dataset.hbToggle); api.rerender(); });
+    on(wrap, '[data-health]', 'click', function (b) {
+      var h = custom.filter(function (x) { return x.id === b.dataset.health; })[0];
+      var apply = function (txt) {
+        var m = String(txt || '').replace(/[,\s.]/g, '').match(/\d+/);
+        var n = m ? parseInt(m[0], 10) : NaN;
+        if (!(n >= 0 && n <= 150000)) { openHealthHelp(); return; }
+        setSteps(h, n);
+      };
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(apply, function () { openHealthHelp(); });
+      else openHealthHelp();
+    });
     on(wrap, '[data-hbig]', 'change', function (inp) {
       var h = custom.filter(function (x) { return x.id === inp.dataset.hbig; })[0];
       st.habitValues[h.id] = st.habitValues[h.id] || {};
@@ -698,6 +709,36 @@
       api.rerender();
     });
     var s2 = $('#hb-sel', wrap); if (s2) s2.addEventListener('change', function () { st.prefs.habitView = s2.value; save(); api.rerender(); });
+  }
+  function setSteps(h, n) {
+    var st = S(), tk = todayKey();
+    st.habitValues[h.id] = st.habitValues[h.id] || {};
+    var before = C.habitDoneOn(h, st.habitLog, st.habitValues, tk);
+    st.habitValues[h.id][tk] = n;
+    var after = C.habitDoneOn(h, st.habitLog, st.habitValues, tk);
+    if (after !== before) api.toggleHabit(h.id); else save();
+    api.toast(after ? '🎉 ' + n.toLocaleString('he-IL') + ' צעדים, הגעת ליעד!' : 'עודכן: ' + n.toLocaleString('he-IL') + ' צעדים', 'success');
+    api.rerender();
+  }
+  function openHealthHelp() {
+    var m = openModal('<h3>👟 צעדים מ-Apple Health</h3>' +
+      '<p class="page-sub">אתר או אפליקציית רשת לא יכולים לקרוא את Apple Health ישירות. Apple מאפשרת את זה רק לאפליקציות מה-App Store. הדרך שעובדת: קיצור דרך באפליקציית "קיצורים" (Shortcuts) שמעתיק את הצעדים, ואז לחיצה אחת כאן.</p>' +
+      '<b>הכנה חד-פעמית (2 דקות):</b><ol class="fx-steps">' +
+        '<li>פתח את אפליקציית <b>קיצורים</b> ולחץ <b>+</b> (קיצור חדש).</li>' +
+        '<li>הוסף פעולה <b>"מצא דוגמאות בריאות"</b> (Find Health Samples): סוג <b>צעדים</b>, תנאי <b>תאריך התחלה הוא היום</b>.</li>' +
+        '<li>הוסף <b>"חשב סטטיסטיקה"</b> (Calculate Statistics) ובחר <b>סכום</b>.</li>' +
+        '<li>הוסף <b>"העתק ללוח"</b> (Copy to Clipboard).</li>' +
+        '<li>תן שם: <b>צעדים למסלול</b>. בהרצה הראשונה אשר גישה ל-Health.</li></ol>' +
+      '<b>כל יום:</b><ol class="fx-steps"><li>מריצים את הקיצור (מווידג׳ט, מסירי: "צעדים למסלול", או מ-Back Tap).</li><li>פותחים את מסלול ולוחצים <b>📋 מ-Health</b>. אם הדפדפן שואל, לוחצים "הדבק".</li></ol>' +
+      '<p class="page-sub">ההרגל מסומן לבד כשמגיעים ל-10,000.</p>' +
+      '<div class="field"><label>או הקלד ידנית</label><input type="number" id="hh-in" min="0" max="150000" inputmode="numeric" placeholder="למשל 8432"></div>' +
+      '<div class="modal-actions"><button class="btn btn-primary btn-block" id="hh-save">' + ic('check') + 'שמור</button><button class="btn btn-ghost" id="hh-x" aria-label="סגור">' + ic('x') + '</button></div>', { noFocus: true });
+    $('#hh-x', m).addEventListener('click', api.closeModal);
+    $('#hh-save', m).addEventListener('click', function () {
+      var v = Math.round(+$('#hh-in', m).value), h = S().customHabits.filter(function (x) { return /צעד/.test(x.unit || x.name); })[0];
+      if (!h || !(v >= 0 && v <= 150000)) { api.toast('מספר לא תקין', 'error'); return; }
+      api.closeModal(); setSteps(h, v);
+    });
   }
   function habitHistoryHtml(h) {
     var st = S(), tk = todayKey();
