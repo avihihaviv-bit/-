@@ -567,3 +567,22 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .lt-ask { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border)); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
 .hb-big { display: flex; align-items: center; gap: 6px; }
 .hb-big-in { width: 96px; min-height: 40px; text-align: center; border-radius: 10px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; }
+
+/* cool.js */
+.cl-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+.cl-wheel { position: relative; width: min(260px, 80vw); margin: 10px auto 4px; }
+.cl-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 22px; color: var(--text); z-index: 2; }
+.cl-rot { will-change: transform; }
+.cl-wheel-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 16px rgba(0,0,0,.18)); }
+.cl-result { min-height: 30px; text-align: center; }
+.cl-pick { font-size: 17px; margin: 6px 0; }
+.cl-result .fx-btn-row { justify-content: center; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-chip { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; min-height: 34px; }
+.cl-chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cl-caps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.cl-cap { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.cl-cap .cl-cap-t { flex: 1; font-weight: 500; }
+.cl-cap.new { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.cl-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 12px; vertical-align: middle; }
+.cl-letter { white-space: normal; line-height: 1.7; padding: 14px; border-radius: 12px; background: var(--surface-2); max-height: 50vh; overflow: auto; margin: 8px 0; }
