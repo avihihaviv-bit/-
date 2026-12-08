@@ -1102,6 +1102,9 @@
 <script src="routine.js"></script>
 <script src="cool.js"></script>
 <script src="fun.js"></script>
+<script src="chess.js"></script>
+<script src="chessui.js"></script>
+<script src="pages.js"></script>
 <script>
 (function () {
   'use strict';
@@ -4785,6 +4788,13 @@
     { id: 'apps', label: 'אפליקציות', icon: 'apps', group: 'life' },
     { id: 'settings', label: 'הגדרות', icon: 'settings', group: 'life' }
   ];
+  // pages added by feature modules (nav: true) go at the end of their group
+  (window.MaslulFeatures ? window.MaslulFeatures.modules : []).forEach(function (m) {
+    if (!m.nav || NAV_ITEMS.some(function (n) { return n.id === m.id; })) return;
+    var at = -1; NAV_ITEMS.forEach(function (n, i) { if (n.group === m.group) at = i; });
+    if (at >= 0 && NAV_ITEMS[at].id === 'settings') at--; // settings stays last
+    NAV_ITEMS.splice(at < 0 ? NAV_ITEMS.length : at + 1, 0, { id: m.id, label: m.label, icon: m.icon, group: m.group });
+  });
   var NAV_GROUPS = [['main', ''], ['plan', 'תכנון וריכוז'], ['growth', 'התקדמות'], ['body', 'גוף ובריאות'], ['life', 'חיים וכלים']];
   var FX_MODULES = {};
   (window.MaslulFeatures ? window.MaslulFeatures.modules : []).forEach(function (m) { FX_MODULES[m.id] = m; });

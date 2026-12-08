@@ -1312,6 +1312,22 @@
         '<div class="fx-tip" id="sp-slp-result">' + slpVerdict(sp.slpCheck || {}) + '</div></div>' +
       '<div class="card fx-card-gap"><h3>המחקר שלי</h3><p class="page-sub">מקום לרשום מה מצאת: טיפים, סרטונים, מה עובד לך.</p><textarea id="sp-notes" class="fx-note-body" style="min-height:120px;" placeholder="למשל: גיליתי שכשאני מחייך ה-ס יוצא יותר חד…">' + esc(sp.notes || '') + '</textarea></div>' +
       '<div class="card fx-card-gap fx-note-warn"><b>מתי כדאי לפנות לקלינאית תקשורת?</b><p class="page-sub" style="margin:6px 0 0;">אם האוויר יוצא מהצדדים (שיבוש צדי), אם אחרי כמה שבועות של תרגול אין שיפור, או אם זה מפריע לך ביום-יום. בישראל אפשר לקבל אבחון וטיפול דרך קופת החולים (בדרך כלל עם הפניה מרופא). תיקון הגייה אפשרי בכל גיל. המדריך כאן מבוסס על עקרונות מקובלים בתרגול הגייה, והוא לא תחליף לאבחון מקצועי.</p></div>';
+    // ---- tabs: the page was one long scroll; split it into 4 focused tabs ----
+    var kids = Array.prototype.slice.call(el.children); // head, kpis, sounds, selfcheck, rec, drills, rating, oral, words, slp, notes, warn
+    var extra = document.createElement('div');
+    extra.innerHTML = speechPairsCard() + speechTwistersCard(todayLog) + speechHeatCard(sp, tk);
+    var pairsEl = extra.children[0], twEl = extra.children[1], heatEl = extra.children[2];
+    var TAB_OF = { 2: 'guide', 3: 'guide', 4: 'practice', 5: 'practice', 6: 'practice', 7: 'guide', 8: 'words', 9: 'progress', 10: 'progress', 11: 'guide' };
+    el.insertBefore(pairsEl, kids[5]); el.insertBefore(twEl, kids[6]); el.insertBefore(heatEl, kids[9]);
+    pairsEl.dataset.sptab = 'practice'; twEl.dataset.sptab = 'words'; heatEl.dataset.sptab = 'progress';
+    Object.keys(TAB_OF).forEach(function (i) { if (kids[i]) kids[i].dataset.sptab = TAB_OF[i]; });
+    var tabsBar = document.createElement('div'); tabsBar.className = 'sp-tabs'; tabsBar.setAttribute('role', 'tablist');
+    tabsBar.innerHTML = [['practice', '🎯 תרגול'], ['words', '🔤 מילים ומשפטים'], ['guide', '📘 מדריך'], ['progress', '📈 מעקב']].map(function (t) { return '<button role="tab" class="sp-tab' + (spUI.tab === t[0] ? ' on' : '') + '" aria-selected="' + (spUI.tab === t[0]) + '" data-sptabb="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    el.insertBefore(tabsBar, kids[2]);
+    var applyTab = function () { $$('[data-sptab]', el).forEach(function (n) { n.hidden = n.dataset.sptab !== spUI.tab; }); $$('[data-sptabb]', el).forEach(function (b) { var on2 = b.dataset.sptabb === spUI.tab; b.classList.toggle('on', on2); b.setAttribute('aria-selected', on2); }); };
+    applyTab();
+    on(el, '[data-sptabb]', 'click', function (b) { spUI.tab = b.dataset.sptabb; applyTab(); });
+    wireSpeechExtras(el, sp, tk);
     var clock = $('#sp-clock', el);
     if (spTimer.running && clock) paintSpTimer();
     $('#sp-timer', el).addEventListener('click', function () {
@@ -1340,6 +1356,64 @@
       var pool = []; SPEECH_DRILLS.filter(function (d) { return d.lvl >= 3; }).forEach(function (d) { d.s.concat(d.sh).forEach(function (x) { if (!/^(שִׂים לב|קריאה|שיחה|הקלטה|אמור)/.test(x)) pool.push(x.replace(/^(בהתחלה|באמצע|בסוף): /, '')); }); });
       $('#sp-rand-text', el).textContent = pool[Math.floor(Math.random() * pool.length)];
     });
+  }
+  /* ---- speech extras: minimal pairs (with optional speech recognition), tongue twisters, 30-day map ---- */
+  var spUI = { tab: 'practice', pair: null, word: null, res: '', ok: 0, tries: 0, listening: false };
+  var MIN_PAIRS = [['סִיר', 'שִׁיר'], ['סַל', 'שֶׁל'], ['סַם', 'שֵׁם'], ['סַק', 'שַׂק'], ['סֵד', 'שֵׁד'], ['סַעַר', 'שַׁעַר'], ['נֶסֶר', 'נֶשֶׁר'], ['חַסָּה', 'חָשָׁה'], ['סָפָה', 'שָׂפָה'], ['כּוֹס', 'כּוֹשׁ'], ['סוֹף', 'שׁוֹף'], ['סָבָא', 'שָׁבָא']];
+  var TWISTERS = ['שָׂרָה שָׁרָה שִׁיר שָׂמֵחַ, שִׁיר שָׂמֵחַ שָׁרָה שָׂרָה', 'סָבְתָא סוֹרֶגֶת סְוֶודֶר סָגֹל לְסַבָּא', 'שְׁמוֹנָה שׁוּעָלִים שׁוֹעֲטִים בַּשָּׂדֶה', 'סוּס סָגֹל סוֹחֵב סַל שֶׁל סְחוֹרָה', 'שֵׁשׁ שׁוֹשַׁנִּים וּשְׁלוֹשָׁה שְׁקֵדִים', 'סְנָאִי סַקְרָן סוֹפֵר סֻכָּרִיּוֹת', 'שׁוּשׁ שׁוֹתָה שׁוֹקוֹ שׁוֹקוֹלָד', 'סַבָּא סִפֵּר סִפּוּר עַל סִירָה וְסוּס', 'שֶׁמֶשׁ שׁוֹקַעַת, שָׁמַיִם שְׁקֵטִים', 'סִיגָלִית סִדְּרָה סְפָרִים בַּסִּפְרִיָּה'];
+  function plain(w) { return String(w).replace(/[֑-ׇ]/g, '').trim(); }
+  function speechRec() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+  function speechPairsCard() {
+    var hasRec = !!speechRec();
+    if (!spUI.pair) nextPair();
+    return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>👂 זוגות מילים: ס או ש?</h3><span class="page-sub num">' + spUI.ok + '/' + spUI.tries + '</span></div>' +
+      '<p class="page-sub">שתי מילים שנבדלות רק בצליל ס/ש. אמור את המילה המודגשת בקול, חד וברור.' + (hasRec ? ' לחץ 🎤 והדפדפן ינסה לזהות מה אמרת.' : ' סמן בעצמך אם יצא טוב (ההקלטה למעלה עוזרת לשמוע).') + '</p>' +
+      '<div class="sp-pair">' + spUI.pair.map(function (w) { return '<span class="sp-pw' + (w === spUI.word ? ' on' : '') + '">' + w + '</span>'; }).join('<span class="sp-vs">/</span>') + '</div>' +
+      '<div class="sp-res" id="sp-pres" aria-live="polite">' + spUI.res + '</div>' +
+      '<div class="fx-btn-row" style="justify-content:center;">' + (hasRec ? '<button class="btn btn-primary" id="sp-listen">' + (spUI.listening ? '…מקשיב' : '🎤 אמור') + '</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" data-pself="1">✓ יצא טוב</button><button class="btn btn-ghost btn-sm" data-pself="0">✗ לא יצא</button><button class="btn btn-ghost btn-sm" id="sp-pnext">זוג אחר ←</button></div>' +
+      (hasRec ? '<p class="page-sub" style="font-size:11.5px;margin-top:8px;">זיהוי הדיבור של הדפדפן הוא הערכה בלבד. הוא לא שומע ניואנסים כמו קלינאית, ולפעמים "מתקן" לבד. האוזן שלך בהקלטה היא עדיין הבדיקה הכי טובה.</p>' : '') + '</div>';
+  }
+  function nextPair() { var prev = spUI.pair; do { spUI.pair = MIN_PAIRS[Math.floor(Math.random() * MIN_PAIRS.length)]; } while (prev && spUI.pair === prev && MIN_PAIRS.length > 1); spUI.word = spUI.pair[Math.random() < .5 ? 0 : 1]; spUI.res = ''; }
+  function speechTwistersCard(todayLog) {
+    var tw = todayLog.tw || {};
+    return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🌀 משפטי לשון</h3><span class="page-sub">היום: <b class="num">' + Object.keys(tw).reduce(function (a, k) { return a + tw[k]; }, 0) + '</b> קריאות</span></div>' +
+      '<p class="page-sub">קרא כל משפט 3 פעמים: לאט מאוד, רגיל, ואז מהר. המהירות באה רק אחרי שהצליל נקי.</p>' +
+      TWISTERS.map(function (t, i) { return '<div class="sp-tw"><span class="sp-tw-t">' + t + '</span><button class="fx-mini" data-tw="' + i + '" aria-label="קראתי">+1' + (tw[i] ? ' · <b class="num">' + tw[i] + '</b>' : '') + '</button></div>'; }).join('') + '</div>';
+  }
+  function speechHeatCard(sp, tk) {
+    var cells = '', days = 0, total = 0;
+    for (var i = 34; i >= 0; i--) { var k = C.addDays(tk, -i), m = (sp.log[k] || {}).minutes || 0; if (m) { days++; total += m; } var lv = m >= 10 ? 4 : m >= 6 ? 3 : m >= 3 ? 2 : m ? 1 : 0; cells += '<span class="sp-hm l' + lv + (i === 0 ? ' today' : '') + '" title="' + fmtDate(k) + ': ' + m + ' דק׳"></span>'; }
+    return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🗓 35 הימים האחרונים</h3><span class="page-sub">' + days + ' ימי תרגול · ' + total + ' דק׳</span></div><div class="sp-heat" dir="ltr">' + cells + '</div><div class="page-sub" style="font-size:11.5px;margin-top:6px;">ריבוע כהה = 10 דקות ומעלה. העקביות חשובה יותר מהכמות.</div></div>';
+  }
+  function wireSpeechExtras(el, sp, tk) {
+    var logDay = function () { var lg = sp.log[tk] = sp.log[tk] || { minutes: 0, levels: {} }; return lg; };
+    var credit = function () { var lg = logDay(); if (!lg.minutes) lg.minutes = 2; creditSpeech(); save(); };
+    var paintPair = function () { var host = $('#sp-pres', el) && $('#sp-pres', el).closest('.card'); if (!host) return; var tmp = document.createElement('div'); tmp.innerHTML = speechPairsCard(); var n = tmp.firstChild; n.dataset.sptab = 'practice'; host.replaceWith(n); wirePairs(); };
+    var score = function (ok, msg) { spUI.tries++; if (ok) spUI.ok++; spUI.res = msg; credit(); paintPair(); };
+    function wirePairs() {
+      var nx = $('#sp-pnext', el); if (nx) nx.addEventListener('click', function () { nextPair(); paintPair(); });
+      on(el, '[data-pself]', 'click', function (b) { score(b.dataset.pself === '1', b.dataset.pself === '1' ? '✓ מעולה! עוד אחת' : 'זה בסדר. לאט יותר, ולשים לב לקצה הלשון'); });
+      var ls = $('#sp-listen', el); if (ls) ls.addEventListener('click', function () {
+        var R = speechRec(); if (!R || spUI.listening) return;
+        var r = new R(); r.lang = 'he-IL'; r.interimResults = false; r.maxAlternatives = 5;
+        spUI.listening = true; spUI.res = 'מקשיב… אמור: <b>' + spUI.word + '</b>'; paintPair();
+        var done = false;
+        r.onresult = function (e) {
+          done = true; var alts = []; for (var i = 0; i < e.results[0].length; i++) alts.push(plain(e.results[0][i].transcript));
+          var target = plain(spUI.word), other = plain(spUI.pair[0] === spUI.word ? spUI.pair[1] : spUI.pair[0]);
+          var hit = alts.some(function (a) { return a.split(/\s+/).indexOf(target) >= 0 || a === target; });
+          var wrong = !hit && alts.some(function (a) { return a.split(/\s+/).indexOf(other) >= 0; });
+          spUI.listening = false;
+          score(hit, hit ? '✓ נשמע כמו "' + target + '"' : wrong ? '✗ נשמע כמו "' + other + '". נסה שוב לאט' : '? שמעתי: "' + esc(alts[0] || '') + '". נסה שוב קרוב יותר למיקרופון');
+        };
+        r.onerror = function (e) { spUI.listening = false; spUI.res = e.error === 'not-allowed' ? 'אין הרשאה למיקרופון' : 'לא הצלחתי לשמוע. נסה שוב, או סמן בעצמך'; paintPair(); };
+        r.onend = function () { if (!done && spUI.listening) { spUI.listening = false; spUI.res = 'לא נשמע כלום. נסה שוב'; paintPair(); } };
+        try { r.start(); } catch (err) { spUI.listening = false; }
+      });
+    }
+    wirePairs();
+    on(el, '[data-tw]', 'click', function (b) { var lg = logDay(); lg.tw = lg.tw || {}; lg.tw[b.dataset.tw] = (lg.tw[b.dataset.tw] || 0) + 1; credit(); b.innerHTML = '+1 · <b class="num">' + lg.tw[b.dataset.tw] + '</b>'; });
   }
   function slpVerdict(c) {
     var n = Object.keys(c).filter(function (k) { return c[k]; }).length;
