@@ -45,3 +45,45 @@ test('computer takes a mate in one', () => {
   const s = X.parseFEN('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1');
   for (const lvl of [1, 2, 3]) assert.ok(X.isMateAfter(s, X.bestMove(s, lvl)));
 });
+
+test('PGN import: tags, comments, variations, castling, result', () => {
+  const r = X.parsePGN('[White "a"]\n[Black "b"]\n[Result "0-1"]\n1. e4 {c} e5 2. Nf3 (2. f4 exf4) Nc6 3. Bb5 a6 $1 4. Ba4 Nf6 5. O-O Be7 0-1');
+  assert.strictEqual(r.error, undefined);
+  assert.deepStrictEqual(r.moves.slice(-2), ['e1g1', 'f8e7']);
+  assert.strictEqual(r.tags.Result, '0-1');
+  assert.ok(X.parsePGN('1. e4 e5 2. Ke3').error);
+  const fen = X.parsePGN('[FEN "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1"]\n1. Kd6 Kd8');
+  assert.strictEqual(fen.moves.length, 2);
+});
+
+test('endgame trainer positions are legal and playable', () => {
+  const fens = [...ui.matchAll(/fen: '([^']+)'/g)].map(x => x[1]);
+  assert.ok(fens.length >= 5);
+  for (const f of fens) {
+    const s = X.parseFEN(f);
+    assert.strictEqual(s.turn, 'w');
+    assert.ok(!X.inCheck(s, 'b'), 'black in check while white to move: ' + f);
+    assert.strictEqual(X.status(s), 'ok', f);
+  }
+});
+
+test('analysis scores: the blunder in scholar\'s mate is the worst move', () => {
+  const r = X.parsePGN('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#');
+  let s = X.parseFEN(r.start);
+  for (let i = 0; i < 6; i++) s = X.make(s, X.legal(s).find(m => X.uci(m) === r.moves[i]));
+  const sc = X.scoreMoves(s, 2);
+  assert.ok(sc[0].v > 90000, 'white has mate in one after 3...Nf6');
+});
+
+test('judgeMove gives the same scores as scoring every move, and sees Légal\'s mate', () => {
+  const r = X.parsePGN('1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#');
+  let s = X.parseFEN(r.start); const loss = [];
+  for (const u of r.moves) {
+    const pm = X.legal(s).find(m => X.uci(m) === u), j = X.judgeMove(s, pm, 2), sc = X.scoreMoves(s, 2);
+    assert.strictEqual(j.best.v, sc[0].v); assert.strictEqual(j.played.v, sc.find(x => X.uci(x.m) === u).v);
+    loss.push(j.best.v - j.played.v); s = X.make(s, pm);
+  }
+  assert.strictEqual(loss[8], 0, 'Nxe5 (the sacrifice) is the best move');
+  assert.ok(loss[9] > 90000, 'Bxd1 (taking the queen) walks into mate');
+  assert.strictEqual(loss[10], 0, 'Bxf7+ is best');
+});

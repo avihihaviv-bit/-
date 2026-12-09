@@ -140,7 +140,20 @@
       if (t === 'q') v += (CENTER[r] + CENTER[f]) * 1;
       sc += sign * v;
     }
+    sc += mopUp(s);
     return s.turn === 'w' ? sc : -sc;
+  }
+  // lone king vs mating material: reward pushing it to the edge and bringing the other king close
+  function mopUp(s) {
+    var wm = 0, bm = 0, wk = -1, bk = -1;
+    for (var i = 0; i < 64; i++) { var p = s.b[i]; if (!p) continue; if (p === 'K') wk = i; else if (p === 'k') bk = i; else if (color(p) === 'w') wm += VAL[p.toLowerCase()]; else bm += VAL[p.toLowerCase()]; }
+    if (wk < 0 || bk < 0 || (wm && bm) || (!wm && !bm)) return 0;
+    var strongW = wm > 0, weak = strongW ? bk : wk, strong = strongW ? wk : bk, mat = strongW ? wm : bm;
+    if (mat < 500) return 0;
+    var wr = weak >> 3, wf = weak & 7, edge = Math.max(3 - wr, wr - 4) + Math.max(3 - wf, wf - 4);
+    var dist = Math.abs(wr - (strong >> 3)) + Math.abs(wf - (strong & 7));
+    var bonus = edge * 20 + (14 - dist) * 6;
+    return strongW ? bonus : -bonus;
   }
   function ordered(s) {
     return legal(s).map(function (m) { var cap = s.b[m.to]; return { m: m, k: (cap ? VAL[cap.toLowerCase()] * 10 - VAL[s.b[m.from].toLowerCase()] : 0) + (m.promo === 'q' ? 800 : 0) }; })
@@ -149,7 +162,7 @@
   function search(s, depth, alpha, beta, ply) {
     var moves = ordered(s);
     if (!moves.length) return inCheck(s) ? -100000 + ply : 0;
-    if (depth === 0) return quiesce(s, alpha, beta, 0);
+    if (depth <= 0) return quiesce(s, alpha, beta, 0, ply);
     for (var i = 0; i < moves.length; i++) {
       var v = -search(make(s, moves[i]), depth - 1, -beta, -alpha, ply + 1);
       if (v >= beta) return beta;
@@ -157,30 +170,95 @@
     }
     return alpha;
   }
-  function quiesce(s, alpha, beta, d) {
-    var stand = evaluate(s);
-    if (stand >= beta) return beta;
-    if (stand > alpha) alpha = stand;
-    if (d > 3) return alpha;
-    var caps = ordered(s).filter(function (m) { return s.b[m.to] || m.ep; });
-    for (var i = 0; i < caps.length; i++) {
-      var v = -quiesce(make(s, caps[i]), -beta, -alpha, d + 1);
+  // cheap test: could the piece landing on m.to attack the enemy king (direct checks only)?
+  function mayCheck(s, m, k) {
+    var p = s.b[m.from], t = (m.promo || p).toLowerCase(), to = m.to, r = to >> 3, f = to & 7, kr = k >> 3, kf = k & 7, dr = kr - r, df = kf - f;
+    if (t === 'n') return (Math.abs(dr) === 1 && Math.abs(df) === 2) || (Math.abs(dr) === 2 && Math.abs(df) === 1);
+    if (t === 'p') return Math.abs(df) === 1 && dr === (color(p) === 'w' ? -1 : 1);
+    if (t === 'k') return false;
+    var diag = Math.abs(dr) === Math.abs(df) && dr !== 0, orth = (dr === 0) !== (df === 0);
+    if (!((diag && (t === 'b' || t === 'q')) || (orth && (t === 'r' || t === 'q')))) return false;
+    var sr = dr === 0 ? 0 : dr > 0 ? 1 : -1, sf = df === 0 ? 0 : df > 0 ? 1 : -1, rr = r + sr, ff = f + sf;
+    while (rr !== kr || ff !== kf) { var q = rr * 8 + ff; if (s.b[q] && q !== m.from) return false; rr += sr; ff += sf; }
+    return true;
+  }
+  // captures (and, in the first plies, quiet checks); when in check every evasion is searched,
+  // so short forcing mates beyond the horizon are still seen
+  function quiesce(s, alpha, beta, d, ply, atk) {
+    var me = s.turn, chk = inCheck(s), cand;
+    if (chk) {
+      var ev = ordered(s);
+      if (!ev.length) return -100000 + ply;
+      if (d > 6) return evaluate(s);
+      cand = ev.map(function (m) { return { m: m, n: make(s, m) }; });
+    } else {
+      var stand = evaluate(s);
+      if (stand >= beta) return beta;
+      if (stand > alpha) alpha = stand;
+      if (d > 5) return alpha;
+      var ps = pseudo(s), caps = [], quiet = [], ek = (d === 0 || (atk && d < 5)) ? s.b.indexOf(me === 'w' ? 'k' : 'K') : -1;
+      for (var j = 0; j < ps.length; j++) {
+        var m = ps[j], cap = s.b[m.to];
+        if (cap || m.ep || m.promo === 'q') caps.push({ m: m, k: (cap ? VAL[cap.toLowerCase()] * 10 : 1000) - VAL[s.b[m.from].toLowerCase()] });
+        else if (ek >= 0 && !m.promo && !m.castle && mayCheck(s, m, ek)) quiet.push(m);
+      }
+      caps.sort(function (x, y) { return y.k - x.k; });
+      cand = [];
+      caps.forEach(function (x) { var n = make(s, x.m); if (!inCheck(n, me)) cand.push({ m: x.m, n: n }); });
+      quiet.forEach(function (m) { var n = make(s, m); if (!inCheck(n, me) && inCheck(n, n.turn)) cand.push({ m: m, n: n }); });
+    }
+    for (var i = 0; i < cand.length; i++) {
+      var v = -quiesce(cand[i].n, -beta, -alpha, d + 1, ply + 1, chk);
       if (v >= beta) return beta;
       if (v > alpha) alpha = v;
     }
     return alpha;
   }
+  // every legal move with its score (centipawns, from the mover's point of view), best first
+  function scoreMoves(s, depth) {
+    var moves = ordered(s), out = [];
+    for (var i = 0; i < moves.length; i++) out.push({ m: moves[i], v: -search(make(s, moves[i]), depth - 1, -1e9, 1e9, 1) });
+    out.sort(function (a, b) { return b.v - a.v; });
+    return out;
+  }
+  // exact score of the played move and of the best move only (alpha-beta prunes everything worse)
+  function judgeMove(s, played, depth) {
+    var pv = -search(make(s, played), depth - 1, -1e9, 1e9, 1), best = { m: played, v: pv };
+    var moves = ordered(s);
+    for (var i = 0; i < moves.length; i++) {
+      var m = moves[i]; if (m.from === played.from && m.to === played.to && m.promo === played.promo) continue;
+      var v = -search(make(s, m), depth - 1, -1e9, -best.v, 1);
+      if (v > best.v) best = { m: m, v: v };
+    }
+    return { best: best, played: { m: played, v: pv } };
+  }
   // level 1: plays loosely; 2: depth 2; 3: depth 3
   function bestMove(s, level, rnd) {
     rnd = rnd || Math.random;
-    var moves = ordered(s); if (!moves.length) return null;
-    var depth = level >= 3 ? 3 : level === 2 ? 2 : 1, scored = [];
-    for (var i = 0; i < moves.length; i++) scored.push({ m: moves[i], v: -search(make(s, moves[i]), depth - 1, -1e9, 1e9, 1) });
-    scored.sort(function (a, b) { return b.v - a.v; });
+    var scored = scoreMoves(s, level >= 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1);
+    if (!scored.length) return null;
     var margin = level <= 1 ? 120 : level === 2 ? 25 : 5;
     if (scored[0].v > 90000) margin = 0; // always take a mate
     var good = scored.filter(function (x) { return x.v >= scored[0].v - margin; });
     return good[Math.floor(rnd() * good.length)].m;
+  }
+  // PGN text -> { start, moves: [uci...], tags } (comments, variations, NAGs and results are ignored)
+  function parsePGN(text) {
+    var tags = {}, t = String(text || '');
+    t = t.replace(/\[(\w+)\s+"([^"]*)"\]/g, function (_, k, v) { tags[k] = v; return ' '; });
+    t = t.replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ');
+    var prev; do { prev = t; t = t.replace(/\([^()]*\)/g, ' '); } while (t !== prev);
+    t = t.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, ' ');
+    var s = parseFEN(tags.FEN || START), start = toFEN(s), moves = [];
+    var toks = t.split(/\s+/).filter(Boolean);
+    for (var i = 0; i < toks.length; i++) {
+      var tok = toks[i].replace(/^\.+/, '').replace(/([a-h][18])([QRBN])([+#]?)$/, '$1=$2$3');
+      if (!tok || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(tok)) continue;
+      var m = fromSAN(s, tok);
+      if (!m) return { error: 'מסע לא חוקי: ' + toks[i] + ' (מסע ' + (Math.floor(moves.length / 2) + 1) + ')', start: start, moves: moves, tags: tags };
+      moves.push(uci(m)); s = make(s, m);
+    }
+    return { start: start, moves: moves, tags: tags };
   }
 
   /* ---------- puzzle checks (by search, not stored answers) ---------- */
@@ -194,7 +272,7 @@
   }
   function hasMateIn2(s) { return legal(s).some(function (m) { return forcesMateIn2(s, m); }); }
 
-  var API = { START: START, parseFEN: parseFEN, toFEN: toFEN, legal: legal, make: make, status: status, inCheck: inCheck, san: san, fromSAN: fromSAN, uci: uci, sqName: sqName, sqIndex: sqIndex, color: color, bestMove: bestMove, evaluate: evaluate, isMateAfter: isMateAfter, hasMateIn1: hasMateIn1, forcesMateIn2: forcesMateIn2, hasMateIn2: hasMateIn2 };
+  var API = { START: START, parseFEN: parseFEN, toFEN: toFEN, legal: legal, make: make, status: status, inCheck: inCheck, san: san, fromSAN: fromSAN, uci: uci, sqName: sqName, sqIndex: sqIndex, color: color, bestMove: bestMove, scoreMoves: scoreMoves, judgeMove: judgeMove, parsePGN: parsePGN, evaluate: evaluate, isMateAfter: isMateAfter, hasMateIn1: hasMateIn1, forcesMateIn2: forcesMateIn2, hasMateIn2: hasMateIn2 };
   root.MaslulChess = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
