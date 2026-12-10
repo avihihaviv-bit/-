@@ -1105,6 +1105,9 @@
 <script src="chess.js"></script>
 <script src="chessui.js"></script>
 <script src="pages.js"></script>
+<script src="planner.js"></script>
+<script src="advisor.js"></script>
+<script src="ux.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1248,6 +1251,9 @@
 
   function autoTemplateFor(date) {
     var d = date.getDay(); // 0 Sun .. 6 Sat
+    // the user can choose which day type each weekday gets (schedule → ניהול ימים)
+    var wm = state && state.weekMap, pick = wm && wm[d];
+    if (pick && (TEMPLATES[pick] || (state.customTemplates || {})[pick])) return pick;
     if (d === 6) return 'saturday';
     if (d === 5) return 'normal';
     return 'school';
@@ -1503,6 +1509,8 @@
     if (!state.tasksByDate[k]) {
       var tplKey = templateKeyForToday();
       var tpl = allTemplates()[tplKey] || TEMPLATES[autoTemplateFor(todayDate())];
+      // pin the day to the type it was built from, so later weekday changes don't relabel it
+      if (allTemplates()[tplKey]) state.dayOverride[k] = tplKey;
       state.tasksByDate[k] = tpl.items.map(function (it) {
         return { id: uid(), time: it.time, title: it.title, category: it.category, done: false, notes: '', importance: null, optional: false };
       });
@@ -1556,14 +1564,14 @@
     halfDayBonus: 'בונוס חצי יום', fullDayBonus: 'בונוס יום מוצלח', perfectDayBonus: 'בונוס Perfect Day'
   };
   var LEVEL_TITLES = [
-    { min: 1, max: 4, label: 'Beginner', color: 'var(--text-soft)' },
-    { min: 5, max: 9, label: 'Apprentice', color: 'var(--cat-social)' },
-    { min: 10, max: 19, label: 'Disciplined', color: 'var(--success)' },
-    { min: 20, max: 34, label: 'Elite', color: 'var(--accent)' },
-    { min: 35, max: 49, label: 'Master', color: 'var(--accent-2)' },
-    { min: 50, max: 74, label: 'Grandmaster', color: '#c77dff' },
-    { min: 75, max: 99, label: 'Legend', color: '#ff6b9d' },
-    { min: 100, max: Infinity, label: 'Mythic', color: '#ffd166' }
+    { min: 1, max: 4, label: 'מתחיל', color: 'var(--text-soft)' },
+    { min: 5, max: 9, label: 'חניך', color: 'var(--cat-social)' },
+    { min: 10, max: 19, label: 'ממושמע', color: 'var(--success)' },
+    { min: 20, max: 34, label: 'עילית', color: 'var(--accent)' },
+    { min: 35, max: 49, label: 'מאסטר', color: 'var(--accent-2)' },
+    { min: 50, max: 74, label: 'גראנדמאסטר', color: '#c77dff' },
+    { min: 75, max: 99, label: 'אגדה', color: '#ff6b9d' },
+    { min: 100, max: Infinity, label: 'מיתולוגי', color: '#ffd166' }
   ];
   function levelTitleFor(level) {
     for (var i = 0; i < LEVEL_TITLES.length; i++) { if (level >= LEVEL_TITLES[i].min && level <= LEVEL_TITLES[i].max) return LEVEL_TITLES[i]; }
@@ -1679,25 +1687,25 @@
 
   /* ================= Upgrade Shop: catalogs ================= */
   var UPGRADES = [
-    { id: 'xpMastery', name: 'XP Mastery', icon: 'zap', branch: 'xp', desc: 'מגדיל XP ממשימות ב-5% לכל רמה, עד 25%', maxLevel: 5, pctPerLevel: 5, costs: [100, 200, 350, 550, 800], unlockLevel: 1 },
-    { id: 'coinMagnet', name: 'Coin Magnet', icon: 'wallet', branch: 'coins', desc: 'מגדיל Coins ממשימות ב-5% לכל רמה, עד 25%', maxLevel: 5, pctPerLevel: 5, costs: [80, 160, 280, 450, 650], unlockLevel: 1 },
-    { id: 'dailyMomentum', name: 'Daily Momentum', icon: 'calendar', branch: 'dailyRoutine', desc: 'בונוס XP קטן על משימות שהושלמו בזמן המתוכנן', maxLevel: 4, pctPerLevel: 4, costs: [100, 180, 300, 480], unlockLevel: 2 },
-    { id: 'dailyBonus', name: 'Daily Bonus', icon: 'trophy', branch: 'dailyRoutine', desc: 'מגדיל את כל בונוסי ה-XP היומיים (בוקר / חצי יום / יום מוצלח / Perfect Day)', maxLevel: 4, pctPerLevel: 6, costs: [150, 280, 450, 700], unlockLevel: 3 },
-    { id: 'achievementHunter', name: 'Achievement Hunter', icon: 'star', branch: 'achievements', desc: 'בונוס Coins חד-פעמי בכל פתיחת הישג חדש', maxLevel: 3, pctPerLevel: 0, costs: [150, 300, 500], unlockLevel: 4 },
-    { id: 'comboMaster', name: 'Combo Master', icon: 'spark', branch: 'xp', desc: 'מגדיל את בונוס ה-XP על רצף משימות ברצף', maxLevel: 4, pctPerLevel: 5, costs: [120, 220, 380, 600], unlockLevel: 5 },
-    { id: 'streakMaster', name: 'Streak Master', icon: 'flame', branch: 'streaks', desc: 'מגדיל את תגמולי ה-Coins על רצפים ארוכים', maxLevel: 4, pctPerLevel: 6, costs: [150, 280, 450, 700], unlockLevel: 6 },
-    { id: 'focusMaster', name: 'Focus Master', icon: 'target', branch: 'focus', desc: 'בונוס XP על בלוקי פוקוס ולמידה', maxLevel: 4, pctPerLevel: 6, costs: [130, 240, 400, 620], unlockLevel: 7 }
+    { id: 'xpMastery', name: 'שליטה ב-XP', icon: 'zap', branch: 'xp', desc: 'מגדיל XP ממשימות ב-5% לכל רמה, עד 25%', maxLevel: 5, pctPerLevel: 5, costs: [100, 200, 350, 550, 800], unlockLevel: 1 },
+    { id: 'coinMagnet', name: 'מגנט מטבעות', icon: 'wallet', branch: 'coins', desc: 'מגדיל Coins ממשימות ב-5% לכל רמה, עד 25%', maxLevel: 5, pctPerLevel: 5, costs: [80, 160, 280, 450, 650], unlockLevel: 1 },
+    { id: 'dailyMomentum', name: 'תנופה יומית', icon: 'calendar', branch: 'dailyRoutine', desc: 'בונוס XP קטן על משימות שהושלמו בזמן המתוכנן', maxLevel: 4, pctPerLevel: 4, costs: [100, 180, 300, 480], unlockLevel: 2 },
+    { id: 'dailyBonus', name: 'בונוס יומי', icon: 'trophy', branch: 'dailyRoutine', desc: 'מגדיל את כל בונוסי ה-XP היומיים (בוקר / חצי יום / יום מוצלח / Perfect Day)', maxLevel: 4, pctPerLevel: 6, costs: [150, 280, 450, 700], unlockLevel: 3 },
+    { id: 'achievementHunter', name: 'צייד הישגים', icon: 'star', branch: 'achievements', desc: 'בונוס Coins חד-פעמי בכל פתיחת הישג חדש', maxLevel: 3, pctPerLevel: 0, costs: [150, 300, 500], unlockLevel: 4 },
+    { id: 'comboMaster', name: 'אלוף קומבו', icon: 'spark', branch: 'xp', desc: 'מגדיל את בונוס ה-XP על רצף משימות ברצף', maxLevel: 4, pctPerLevel: 5, costs: [120, 220, 380, 600], unlockLevel: 5 },
+    { id: 'streakMaster', name: 'אלוף רצפים', icon: 'flame', branch: 'streaks', desc: 'מגדיל את תגמולי ה-Coins על רצפים ארוכים', maxLevel: 4, pctPerLevel: 6, costs: [150, 280, 450, 700], unlockLevel: 6 },
+    { id: 'focusMaster', name: 'אלוף ריכוז', icon: 'target', branch: 'focus', desc: 'בונוס XP על בלוקי פוקוס ולמידה', maxLevel: 4, pctPerLevel: 6, costs: [130, 240, 400, 620], unlockLevel: 7 }
   ];
   var POTIONS = [
-    { id: 'xp_potion', name: 'XP Potion', icon: 'zap', rarity: 'rare', price: 150, durationMin: 30, effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 למשך 30 דקות' },
-    { id: 'greater_xp_potion', name: 'Greater XP Potion', icon: 'zap', rarity: 'epic', price: 300, durationMin: 60, effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 למשך שעה' },
-    { id: 'mega_xp_potion', name: 'Mega XP Potion', icon: 'zap', rarity: 'legendary', price: 350, durationMin: 20, effect: { type: 'xpMult', value: 3 }, desc: 'מכפיל XP פי 3 למשך 20 דקות' },
-    { id: 'double_xp_day', name: 'Double XP Day', icon: 'glow', rarity: 'legendary', price: 500, durationMin: 'day', effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 עד סוף היום - יום שלם של XP כפול' },
-    { id: 'coin_potion', name: 'Coin Potion', icon: 'wallet', rarity: 'rare', price: 180, durationMin: 30, effect: { type: 'coinMult', value: 1.5 }, desc: '50% יותר Coins ממשימות מזכות למשך 30 דקות' },
-    { id: 'daily_boost', name: 'Daily Boost', icon: 'spark', rarity: 'common', price: 250, durationMin: 'day', effect: { type: 'coinMult', value: 1.3 }, desc: 'בונוס Coins על משימות מזכות עד סוף היום' },
-    { id: 'focus_potion', name: 'Focus Potion', icon: 'target', rarity: 'rare', price: 220, durationMin: 45, effect: { type: 'focusXPBonus', value: 0.5 }, desc: 'בונוס XP על בלוקי פוקוס ולמידה למשך 45 דקות' },
-    { id: 'lucky_potion', name: 'Lucky Potion', icon: 'star', rarity: 'rare', price: 200, durationMin: 30, effect: { type: 'luckyCoin', chance: 0.25, bonusMin: 5, bonusMax: 20 }, desc: 'סיכוי של 25% לבונוס Coins על משימה מזכה, עד 3 פעמים ביום' },
-    { id: 'streak_shield', name: 'Streak Shield', icon: 'flame', rarity: 'epic', price: 400, durationMin: null, effect: { type: 'streakShield' }, desc: 'מגן על הרצף פעם אחת אם מפספסים יום - הפעלה ידנית מהמלאי' }
+    { id: 'xp_potion', name: 'שיקוי XP', icon: 'zap', rarity: 'rare', price: 150, durationMin: 30, effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 למשך 30 דקות' },
+    { id: 'greater_xp_potion', name: 'שיקוי XP גדול', icon: 'zap', rarity: 'epic', price: 300, durationMin: 60, effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 למשך שעה' },
+    { id: 'mega_xp_potion', name: 'מגה שיקוי XP', icon: 'zap', rarity: 'legendary', price: 350, durationMin: 20, effect: { type: 'xpMult', value: 3 }, desc: 'מכפיל XP פי 3 למשך 20 דקות' },
+    { id: 'double_xp_day', name: 'יום XP כפול', icon: 'glow', rarity: 'legendary', price: 500, durationMin: 'day', effect: { type: 'xpMult', value: 2 }, desc: 'מכפיל XP פי 2 עד סוף היום - יום שלם של XP כפול' },
+    { id: 'coin_potion', name: 'שיקוי מטבעות', icon: 'wallet', rarity: 'rare', price: 180, durationMin: 30, effect: { type: 'coinMult', value: 1.5 }, desc: '50% יותר Coins ממשימות מזכות למשך 30 דקות' },
+    { id: 'daily_boost', name: 'בוסט יומי', icon: 'spark', rarity: 'common', price: 250, durationMin: 'day', effect: { type: 'coinMult', value: 1.3 }, desc: 'בונוס Coins על משימות מזכות עד סוף היום' },
+    { id: 'focus_potion', name: 'שיקוי ריכוז', icon: 'target', rarity: 'rare', price: 220, durationMin: 45, effect: { type: 'focusXPBonus', value: 0.5 }, desc: 'בונוס XP על בלוקי פוקוס ולמידה למשך 45 דקות' },
+    { id: 'lucky_potion', name: 'שיקוי מזל', icon: 'star', rarity: 'rare', price: 200, durationMin: 30, effect: { type: 'luckyCoin', chance: 0.25, bonusMin: 5, bonusMax: 20 }, desc: 'סיכוי של 25% לבונוס Coins על משימה מזכה, עד 3 פעמים ביום' },
+    { id: 'streak_shield', name: 'מגן רצף', icon: 'flame', rarity: 'epic', price: 400, durationMin: null, effect: { type: 'streakShield' }, desc: 'מגן על הרצף פעם אחת אם מפספסים יום - הפעלה ידנית מהמלאי' }
   ];
   var POTION_RARITY_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 
@@ -4271,7 +4279,7 @@
     var xpMult = shopActiveXPMultiplier();
     var coinMult = shopActiveCoinMultiplier();
     return '<div class="card shop-active-card" id="shop-active-effects-card">' +
-      '<div class="gu-card-head"><h3>Active Effects</h3>' +
+      '<div class="gu-card-head"><h3>אפקטים פעילים</h3>' +
         (xpMult > 1 || coinMult > 1 ? '<span class="shop-mult-badge">' + (xpMult > 1 ? 'XP ×' + xpMult + ' ' : '') + (coinMult > 1 ? 'Coins ×' + coinMult : '') + '</span>' : '') +
       '</div>' +
       (active.length ? active.map(function (ap) {
@@ -4293,16 +4301,16 @@
     var xpMult = shopActiveXPMultiplier();
     return '<div class="card shop-hero-card">' +
       '<div class="shop-hero-stats">' +
-        '<div class="shop-hero-stat"><div class="v num" dir="ltr">🪙 ' + state.shop.coins + '</div><div class="l">Coins</div></div>' +
+        '<div class="shop-hero-stat"><div class="v num" dir="ltr">🪙 ' + state.shop.coins + '</div><div class="l">מטבעות</div></div>' +
         '<div class="shop-hero-stat"><div class="v num">' + shopPlayerLevel() + '</div><div class="l">רמה נוכחית</div></div>' +
         '<div class="shop-hero-stat"><div class="v num">' + totalUpgrades + '</div><div class="l">שדרוגים שנרכשו</div></div>' +
         '<div class="shop-hero-stat"><div class="v num">' + state.shop.activePotions.length + '</div><div class="l">שיקויים פעילים</div></div>' +
         '<div class="shop-hero-stat"><div class="v num" dir="ltr">×' + xpMult + '</div><div class="l">מכפיל XP פעיל</div></div>' +
       '</div>' +
       '<div class="shop-hero-actions">' +
-        '<button class="btn btn-primary btn-sm" data-shop-tab-btn="shop">' + icon('wallet') + 'Shop' + '</button>' +
-        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="inventory">' + icon('more') + 'Inventory' + '</button>' +
-        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="tree">' + icon('flag') + 'Upgrade Tree' + '</button>' +
+        '<button class="btn btn-primary btn-sm" data-shop-tab-btn="shop">' + icon('wallet') + 'חנות' + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="inventory">' + icon('more') + 'מלאי' + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="tree">' + icon('flag') + 'עץ שדרוגים' + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="settings">' + icon('settings') + '</button>' +
       '</div>' +
     '</div>';
@@ -4310,7 +4318,7 @@
   function renderUpgrades() {
     var el = document.getElementById('panel-upgrades');
     el.innerHTML =
-      '<div class="page-head"><div><h2 class="page-title gu-title">' + icon('crown') + ' Upgrades</h2><p class="page-sub">חנות שדרוגים - XP מהיר יותר, Coins, שיקויים ויכולות מיוחדות</p></div></div>' +
+      '<div class="page-head"><div><h2 class="page-title gu-title">' + icon('crown') + ' שדרוגים</h2><p class="page-sub">חנות: XP מהיר יותר, מטבעות, שיקויים ויכולות מיוחדות</p></div></div>' +
       shopHeaderHtml() +
       shopActiveEffectsHtml() +
       '<div id="shop-body"></div>';
@@ -4364,7 +4372,7 @@
       '<div class="shop-upgrade-meta"><span>רמה ' + lvl + ' / ' + def.maxLevel + '</span>' + (def.pctPerLevel ? '<span>+' + pct + '%</span>' : (lvl ? '<span>+' + (lvl * state.shop.economy.achievementHunterCoinsPerLevel) + ' 🪙/הישג</span>' : '')) + '</div>' +
       (state2 === 'locked' ? '<button class="btn btn-ghost btn-sm btn-block" disabled>🔒 נפתח ברמה ' + def.unlockLevel + '</button>' :
         state2 === 'max' ? '<button class="btn btn-ghost btn-sm btn-block" disabled>' + icon('check') + 'רמה מקסימלית' + '</button>' :
-        '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-upgrade="' + def.id + '">' + icon('plus') + 'Purchase · 🪙' + cost + '</button>') +
+        '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-upgrade="' + def.id + '">' + icon('plus') + 'קנה · 🪙' + cost + '</button>') +
     '</div>';
   }
   function shopPotionCardHtml(def) {
@@ -4377,7 +4385,7 @@
         '<div><div class="shop-upgrade-name">' + escapeAttr(def.name) + '</div><span class="shop-rarity-tag rarity-' + def.rarity + '">' + POTION_RARITY_LABEL[def.rarity] + '</span></div></div>' +
       '<p class="page-sub" style="margin:8px 0;">' + escapeAttr(def.desc) + '</p>' +
       '<div class="shop-upgrade-meta"><span>במלאי: ' + owned + '</span>' + (onSale ? '<span class="num" dir="ltr"><s>🪙' + def.price + '</s> 🪙' + price + '</span>' : '<span class="num" dir="ltr">🪙' + price + '</span>') + '</div>' +
-      '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-potion="' + def.id + '">' + icon('plus') + 'Purchase' + '</button>' +
+      '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-potion="' + def.id + '">' + icon('plus') + 'קנה' + '</button>' +
     '</div>';
   }
   function shopDailyShopHtml() {
@@ -4411,13 +4419,13 @@
         return '<div class="card shop-upgrade-card' + (owned ? ' shop-state-max' : '') + '">' +
           '<div class="shop-upgrade-head"><span class="shop-upgrade-ic">' + icon('star') + '</span><div><div class="shop-upgrade-name">' + escapeAttr(def.label) + '</div><div class="page-sub">' + (isBar ? 'צבע פס התקדמות' : 'מסגרת תג רמה') + '</div></div></div>' +
           (owned ? '<button class="btn btn-ghost btn-sm btn-block" disabled>' + icon('check') + (levelUnlocked ? 'פתוח לפי רמה' : 'נרכש') + '</button>' :
-            '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-cosmetic="' + (isBar ? 'barColor' : 'frame') + ':' + id + '">' + icon('plus') + 'Purchase · 🪙' + COSMETIC_COIN_PRICE[id] + '</button>') +
+            '<button class="btn btn-primary btn-sm btn-block" data-shop-buy-cosmetic="' + (isBar ? 'barColor' : 'frame') + ':' + id + '">' + icon('plus') + 'קנה · 🪙' + COSMETIC_COIN_PRICE[id] + '</button>') +
         '</div>';
       }).join('') + '</div>';
   }
   var shopInvFilter = 'all';
   function shopInventoryHtml() {
-    var filters = [['all', 'All'], ['potions', 'Potions'], ['permanent', 'Permanent Upgrades'], ['cosmetics', 'Cosmetics'], ['active', 'Active'], ['available', 'Available']];
+    var filters = [['all', 'הכל'], ['potions', 'שיקויים'], ['permanent', 'שדרוגים קבועים'], ['cosmetics', 'עיצובים'], ['active', 'פעילים'], ['available', 'זמינים']];
     var ownedUpgrades = UPGRADES.filter(function (u) { return shopUpgradeLevel(u.id) > 0; });
     var ownedPotions = Object.keys(state.shop.potionsOwned).filter(function (id) { return state.shop.potionsOwned[id] > 0; });
     var html = '<div class="ach-cat-tabs">' + filters.map(function (f) { return '<button data-shop-inv-filter="' + f[0] + '" class="' + (shopInvFilter === f[0] ? 'active' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>';
@@ -4613,7 +4621,8 @@
     var root = document.getElementById('modal-root');
     var wrap = document.createElement('div');
     wrap.className = 'modal-backdrop';
-    wrap.addEventListener('click', function (e) { if (e.target === wrap) closeModal(); });
+    var cancel = function () { closeModal(); if (opts.onCancel) opts.onCancel(); };
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) cancel(); });
     wrap.innerHTML =
       '<div class="modal" role="alertdialog" aria-modal="true">' +
         '<h3>' + escapeAttr(opts.title || 'לאשר?') + '</h3>' +
@@ -4625,7 +4634,7 @@
       '</div>';
     root.innerHTML = '';
     root.appendChild(wrap);
-    document.getElementById('confirm-no').addEventListener('click', closeModal);
+    document.getElementById('confirm-no').addEventListener('click', cancel);
     document.getElementById('confirm-yes').addEventListener('click', function () { closeModal(); onConfirm(); });
   }
   function openTaskModal(existing) {
@@ -4778,7 +4787,7 @@
     { id: 'coach', label: 'מאמן AI', icon: 'spark', group: 'growth' },
     { id: 'advisor', label: 'יועץ יומי', icon: 'bookmark', group: 'growth' },
     { id: 'progress', label: 'הישגים ורמות', icon: 'trophy', group: 'growth' },
-    { id: 'upgrades', label: 'Upgrades', icon: 'crown', group: 'growth' },
+    { id: 'upgrades', label: 'שדרוגים', icon: 'crown', group: 'growth' },
     { id: 'fitness', label: 'כושר', icon: 'dumbbell', group: 'body' },
     { id: 'nutrition', label: 'תזונה', icon: 'bowl', group: 'body' },
     { id: 'glowup', label: 'Glow Up', icon: 'glow', group: 'body' },
@@ -4906,7 +4915,7 @@
     } else if (BUILTIN_RENDER[id]) {
       BUILTIN_RENDER[id]();
     }
-    var hook = window.MaslulFeatures && window.MaslulFeatures.hooks[id];
+    var hook = id === 'schedule' && !mod ? null : window.MaslulFeatures && window.MaslulFeatures.hooks[id]; // schedule runs its own hook
     if (hook) { try { hook(el); } catch (err2) { console.error('hook ' + id, err2); } }
   }
   function reportModuleError(el, err) {
@@ -5393,6 +5402,9 @@
       });
     });
     wireDragReorder(el.querySelector('#t-timeline'), list);
+    // module additions (routine bar, "אני מאחר", planner) must survive the many direct re-renders
+    var schHook = window.MaslulFeatures && window.MaslulFeatures.hooks.schedule;
+    if (schHook) { try { schHook(el); } catch (err) { console.error('hook schedule', err); } }
   }
 
   function wireDragReorder(container, list) {
@@ -7089,6 +7101,14 @@
     isoWeekKey: function () { return isoWeekKey(todayDate()); },
     setRoutineDone: function (id, val) { setTaskDone(id, val); },
     openTaskModal: function (t) { openTaskModal(t); },
+    schedule: {
+      templates: function () { return allTemplates(); }, builtinKeys: function () { return Object.keys(TEMPLATES); },
+      builtin: function (k) { return TEMPLATES[k] || null; }, isCustom: isCustomTemplate,
+      keyForDate: function (d) { var k = dkey(d); return state.dayOverride[k] || autoTemplateFor(d); }, autoFor: autoTemplateFor,
+      todayTasks: function () { return todayTasks(); }, dkey: dkey, todayDate: todayDate, minToTime: minToTime,
+      freeGaps: function (min) { return findFreeGaps(min); }, cats: function () { return CATS; }, catColor: catColor,
+      render: function () { renderSchedule(); renderDashboard(); }, setDone: function (id, v) { setTaskDone(id, v); }
+    },
     applyPrefs: applyPrefs,
     migratedFrom: function () { return loadInfo.migratedFrom; },
     nutritionLegacy: function () { return { PLAN: NUTRITION_PLAN, RULES: NUTRITION_QUANTITY_RULE }; },

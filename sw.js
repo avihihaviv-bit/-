@@ -1,5 +1,5 @@
-const CACHE_NAME = 'maslul-v11';
-const CORE_ASSETS = ['./', './index.html', './core.js', './features.js', './extras.js', './fitness.js', './nutrition.js', './music.js', './routine.js', './cool.js', './fun.js', './chess.js', './chessui.js', './pages.js', './features.css', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'maslul-v12';
+const CORE_ASSETS = ['./', './index.html', './core.js', './features.js', './extras.js', './fitness.js', './nutrition.js', './music.js', './routine.js', './cool.js', './fun.js', './chess.js', './chessui.js', './pages.js', './planner.js', './advisor.js', './ux.js', './features.css', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE_NAME).then(function (cache) { return cache.addAll(CORE_ASSETS); }).catch(function () {}));
