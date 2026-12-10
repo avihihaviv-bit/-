@@ -813,3 +813,41 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .ca-lad-bar i { display: block; height: 100%; background: var(--accent); }
 .ca-ladder .fx-pick.next { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 8px; }
 .ca-next { font-size: 12px; color: var(--accent); font-weight: 600; }
+
+/* ===== mobile ergonomics: thumb-reachable actions + finger-size targets ===== */
+.fx-fab-ext { width: auto !important; padding: 0 20px 0 18px; gap: 8px; border-radius: 999px !important; font: inherit; font-size: 16px; font-weight: 700; }
+.fx-fab-ext svg { width: 22px; height: 22px; }
+@media (max-width: 860px) {
+  .page-head .btn-primary.fx-proxied { display: none; }
+  /* modals become bottom sheets: content near the thumb, actions pinned to the bottom */
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal { max-width: none !important; width: 100%; border-radius: 22px 22px 0 0; max-height: 92vh; max-height: 92dvh; padding: 18px 18px 0; border-bottom: none; }
+  .modal > h3:first-child { padding-top: 6px; }
+  .modal::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 99px; background: var(--border-strong); margin: -6px auto 12px; }
+  .modal-actions { position: sticky; bottom: 0; z-index: 2; background: var(--surface); margin: 14px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+  .modal-actions .btn { min-height: 50px; }
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .btn, .btn-sm { min-height: 44px; }
+  .btn-sm { padding-inline: 14px; }
+  .fx-mini { min-height: 40px; padding: 6px 12px; }
+  .cl-chip, .day-pill, .cs-tab, .sp-tab { min-height: 44px; }
+  .seg button, .range-tabs button, .prog-tabs button, .gu-tabs button { min-height: 42px; padding-inline: 14px; }
+  .habit-toggle, .nt-check { min-width: 44px; min-height: 44px; }
+  .t-check { width: 26px; height: 26px; }
+  .drag-handle { min-width: 40px; min-height: 40px; }
+  .fx-check { width: 32px; height: 32px; }
+  .fx-swatch { width: 40px; height: 40px; }
+  select { min-height: 44px; }
+  details > summary, details > summary.x { min-height: 44px !important; display: flex !important; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ca-lad-bar { flex: 1 1 100%; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+  label.fx-pick { min-height: 44px; align-items: center; }
+  label.switch::after { content: ''; position: absolute; inset: -10px -6px; }
+  .switch input[type="checkbox"] { width: 0 !important; height: 0 !important; }
+  .advisor-ex { min-height: 40px; }
+  .cb-mvb { min-height: 34px; padding: 4px 8px; }
+  .fx-word-t, .fx-word-x { min-height: 40px; min-width: 40px; }
+}
+.fn-px-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+@media (max-width: 860px) { .fn-px { height: 15px; } }

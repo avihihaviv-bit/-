@@ -106,11 +106,15 @@
   function openPixelDay(k, after) {
     var r = (S().reviews || {})['day:' + k] || {};
     var m = U().openModal('<h3>איך היה ' + C.parseKey(k).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) + '?</h3>' +
+      '<div class="fn-px-nav"><button class="fx-mini" id="pm-prev" aria-label="יום קודם">→ יום קודם</button><button class="fx-mini" id="pm-next" aria-label="יום הבא"' + (k >= tk() ? ' disabled' : '') + '>יום הבא ←</button></div>' +
       '<div class="fn-px-pick">' + MOOD_FACE.map(function (f, i) { return '<button class="fn-px-face m' + (i + 1) + (r.mood === i + 1 ? ' on' : '') + '" data-pm="' + (i + 1) + '" aria-label="מצב רוח ' + (i + 1) + '">' + f + '</button>'; }).join('') + '</div>' +
       '<div class="modal-actions">' + (r.mood ? '<button class="btn btn-ghost" id="pm-clear">נקה</button>' : '') + '<button class="btn btn-ghost" id="pm-x" aria-label="סגור">' + ic('x') + '</button></div>', { noFocus: true });
     U().on(m, '[data-pm]', 'click', function (b) { var st = S(); st.reviews = st.reviews || {}; var rec = st.reviews['day:' + k] = st.reviews['day:' + k] || {}; rec.mood = +b.dataset.pm; save(); api().closeModal(); after(); });
     var cl = m.querySelector('#pm-clear'); if (cl) cl.addEventListener('click', function () { delete S().reviews['day:' + k].mood; save(); api().closeModal(); after(); });
     m.querySelector('#pm-x').addEventListener('click', api().closeModal);
+    // squares are tiny on a phone: let a slightly-off tap move to the right day
+    m.querySelector('#pm-prev').addEventListener('click', function () { api().closeModal(); openPixelDay(C.addDays(k, -1), after); });
+    var nx = m.querySelector('#pm-next'); nx.addEventListener('click', function () { if (C.addDays(k, 1) > tk()) return; api().closeModal(); openPixelDay(C.addDays(k, 1), after); });
   }
 
   /* ================= wrapped ================= */

@@ -1880,8 +1880,28 @@
       var fab = document.createElement('button');
       fab.className = 'fx-fab'; fab.id = 'fx-fab'; fab.setAttribute('aria-label', 'הוספה מהירה');
       fab.innerHTML = ic('plus');
-      fab.addEventListener('click', openQuickAdd);
+      // on phones the FAB takes over the page's main action (e.g. "+ פעילות"), which otherwise sits
+      // in the top corner where a thumb can't reach it
+      var fabTarget = null, mq = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
+      fab.addEventListener('click', function () { if (fabTarget && document.body.contains(fabTarget)) fabTarget.click(); else openQuickAdd(); });
       document.body.appendChild(fab);
+      var syncFab = function () {
+        var panel = document.getElementById('panel-' + api.activePanel());
+        var t = mq.matches && panel ? panel.querySelector('.page-head .btn-primary') : null;
+        if (t && t.offsetParent === null && !t.classList.contains('fx-proxied')) t = null;
+        if (t === fabTarget && (!t || fab.classList.contains('fx-fab-ext'))) return;
+        document.querySelectorAll('.fx-proxied').forEach(function (b) { if (b !== t) b.classList.remove('fx-proxied'); });
+        fabTarget = t;
+        if (t) {
+          var label = t.textContent.trim() || 'הוספה';
+          t.classList.add('fx-proxied');
+          fab.classList.add('fx-fab-ext'); fab.innerHTML = ic('plus') + '<span>' + esc(label.replace(/^[+＋]\s*/, '')) + '</span>'; fab.setAttribute('aria-label', label);
+        } else { fab.classList.remove('fx-fab-ext'); fab.innerHTML = ic('plus'); fab.setAttribute('aria-label', 'הוספה מהירה'); }
+      };
+      var fabQueued = false;
+      new MutationObserver(function () { if (fabQueued) return; fabQueued = true; requestAnimationFrame(function () { fabQueued = false; syncFab(); }); }).observe(document.querySelector('main.main') || document.body, { childList: true, subtree: true });
+      if (mq.addEventListener) mq.addEventListener('change', syncFab);
+      syncFab();
       // daily auto-backup (also right after a migration bumped the schema)
       setTimeout(function () { snapshot(api.migratedFrom() ? 'before-migration' : 'daily'); }, 1500);
       (function seedHabits() {
