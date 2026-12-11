@@ -110,6 +110,12 @@
     return out;
   }
 
+  function lifeLines() {
+    var out = '';
+    try { var L = F.life && F.life.sleepLast(7); if (L && L.length) out += '\n• שינה: ממוצע ' + (L.reduce(function (a, x) { return a + x.m; }, 0) / L.length / 60).toFixed(1) + ' ש׳ (' + L.length + ' לילות)'; } catch (e) {}
+    try { var pg = (S().reading || {}).pages || {}, w = 0; for (var i = 0; i < 7; i++) w += pg[C.addDays(tk(), -i)] || 0; if (w) out += '\n• קריאה: ' + w + ' עמודים'; } catch (e) {}
+    return out;
+  }
   /* ================= actions (serializable, executed on tap) ================= */
   function act(a) {
     var st = S();
@@ -234,7 +240,7 @@
       var fm = 0; for (var j2 = 0; j2 < 7; j2++) { try { fm += C.focusMinutes(st, C.addDays(tk(), -j2)) || 0; } catch (e) {} }
       var wd = workoutDays(7), rpct = rt ? Math.round(rtDone / rt * 100) : 0, hpct = hTot ? Math.round(hDone / hTot * 100) : 0;
       var tip = rpct < 40 ? 'הלוח כנראה שאפתני מדי. עדיף לוח קצר שמבצעים מלוח ארוך שמוותרים עליו. נסה לשכפל את סוג היום ולהוריד 2-3 פעילויות.' : hpct < 50 ? 'ההרגלים הם החוליה החלשה. חבר כל הרגל לפעילות שכבר קורית (למשל מים אחרי התפילין).' : wd < 3 ? 'כדאי להגיע ל-3 ימי אימון בשבוע. אפילו 20 דקות קליסטניקס נחשבות.' : 'שבוע חזק! תמשיך בדיוק ככה, ותנסה להעלות בקטנה רק דבר אחד.';
-      return R('📊 7 הימים האחרונים:\n• שגרה: ' + rpct + '% מהפעילויות בוצעו (' + daysDone + '/' + daysTot + ' ימים טובים)\n• הרגלים: ' + hpct + '%\n• ימי אימון: ' + wd + '\n• ריכוז: ' + dur(fm) + '\n\n💡 ' + tip, [{ type: 'page', id: 'analytics', label: '📈 לנתונים המלאים' }]);
+      return R('📊 7 הימים האחרונים:\n• שגרה: ' + rpct + '% מהפעילויות בוצעו (' + daysDone + '/' + daysTot + ' ימים טובים)\n• הרגלים: ' + hpct + '%\n• ימי אימון: ' + wd + '\n• ריכוז: ' + dur(fm) + lifeLines() + '\n\n💡 ' + tip, [{ type: 'page', id: 'analytics', label: '📈 לנתונים המלאים' }]);
     }
     // workout
     if (/(אימון|להתאמן|כושר|ספורט|קליסטניקס)/.test(q)) {

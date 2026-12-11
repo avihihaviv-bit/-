@@ -935,3 +935,46 @@ body:has(#panel-fitness:not([hidden])) .fx-fab { display: none; }
 .ux-goal-idea:hover { border-color: var(--accent); }
 .ux-goal-idea > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .ux-gi-emo { font-size: 26px; }
+
+/* dark-mode: native selects inherit the theme */
+select { background-color: var(--surface); color: var(--text); border-color: var(--border); }
+.nt-day select, #nt-day { background-color: var(--surface) !important; color: var(--text) !important; }
+
+/* sleep */
+.sl-log h3 { margin-bottom: 10px; }
+.sl-times { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.sl-times label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-soft); }
+.sl-times input { min-height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; text-align: center; }
+.sl-dur { display: flex; flex-direction: column; align-items: center; padding: 0 6px; }
+.sl-dur b { font-size: 26px; line-height: 1; }
+.sl-dur span { font-size: 12px; color: var(--text-soft); }
+.sl-q { display: flex; align-items: center; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+.sl-face { min-width: 46px; height: 46px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface-2); font-size: 22px; cursor: pointer; }
+.sl-face.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sl-log > input, .jr-grat input, .jr-today textarea, .bk-note-in { width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; padding: 10px 12px; margin-bottom: 10px; }
+.sl-chart { position: relative; display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; height: 150px; align-items: end; margin-top: 12px; padding-bottom: 18px; }
+.sl-goal { position: absolute; left: 0; right: 0; border-top: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); margin-bottom: 18px; }
+.sl-bar { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.sl-bar i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: var(--surface-2); }
+.sl-bar.ok i { background: #22c55e; } .sl-bar.mid i { background: #f59e0b; } .sl-bar.low i { background: #ef4444; }
+.sl-bar span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--text-soft); }
+.sl-insight { margin-top: 10px; font-size: 14px; }
+
+/* reading */
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-top: 12px; }
+.bk-card { display: flex; gap: 12px; position: relative; }
+.bk-cover { flex: none; width: 54px; height: 76px; border-radius: 6px 10px 10px 6px; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 800; box-shadow: inset 4px 0 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.15); }
+.bk-body { flex: 1; min-width: 0; padding-inline-end: 36px; }
+.bk-edit { position: absolute; top: 12px; inset-inline-end: 12px; }
+.bk-note { font-size: 13.5px; font-style: italic; margin-top: 6px; color: var(--text-soft); }
+
+/* journal */
+.jr-prompt { font-size: 16px; font-weight: 600; margin: 6px 0 10px; color: var(--accent); }
+.jr-today textarea { min-height: 140px; line-height: 1.7; resize: vertical; }
+.jr-grat { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.jr-grat input { margin-bottom: 0; }
+.jr-mem { border-inline-start: 4px solid var(--accent); }
+.jr-past { border-bottom: 1px solid var(--border); }
+.jr-past-h { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: start; padding: 10px 2px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; min-height: 52px; }
+.jr-past-b { padding: 0 2px 12px; line-height: 1.7; }
+@media (max-width: 420px) { .sl-times { grid-template-columns: 1fr 1fr; } .sl-dur { grid-column: 1 / -1; flex-direction: row; gap: 6px; justify-content: center; } }
