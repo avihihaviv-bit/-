@@ -1322,8 +1322,9 @@
     pairsEl.dataset.sptab = 'practice'; twEl.dataset.sptab = 'words'; heatEl.dataset.sptab = 'progress';
     Object.keys(TAB_OF).forEach(function (i) { if (kids[i]) kids[i].dataset.sptab = TAB_OF[i]; });
     var tabsBar = document.createElement('div'); tabsBar.className = 'sp-tabs'; tabsBar.setAttribute('role', 'tablist');
-    tabsBar.innerHTML = [['practice', '🎯 תרגול'], ['words', '🔤 מילים ומשפטים'], ['guide', '📘 מדריך'], ['progress', '📈 מעקב']].map(function (t) { return '<button role="tab" class="sp-tab' + (spUI.tab === t[0] ? ' on' : '') + '" aria-selected="' + (spUI.tab === t[0]) + '" data-sptabb="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    tabsBar.innerHTML = (window.MaslulFeatures.speechLab ? [['lab', '🔬 בדיקת הגייה']] : []).concat([['practice', '🎯 תרגול'], ['words', '🔤 מילים ומשפטים'], ['guide', '📘 מדריך'], ['progress', '📈 מעקב']]).map(function (t) { return '<button role="tab" class="sp-tab' + (spUI.tab === t[0] ? ' on' : '') + '" aria-selected="' + (spUI.tab === t[0]) + '" data-sptabb="' + t[0] + '">' + t[1] + '</button>'; }).join('');
     el.insertBefore(tabsBar, kids[2]);
+    if (window.MaslulFeatures.speechLab) { try { window.MaslulFeatures.speechLab.mount(el); } catch (e) { console.error('speechlab', e); } } else if (spUI.tab === 'lab') spUI.tab = 'practice';
     var applyTab = function () { $$('[data-sptab]', el).forEach(function (n) { n.hidden = n.dataset.sptab !== spUI.tab; }); $$('[data-sptabb]', el).forEach(function (b) { var on2 = b.dataset.sptabb === spUI.tab; b.classList.toggle('on', on2); b.setAttribute('aria-selected', on2); }); };
     applyTab();
     on(el, '[data-sptabb]', 'click', function (b) { spUI.tab = b.dataset.sptabb; applyTab(); });
@@ -1358,8 +1359,8 @@
     });
   }
   /* ---- speech extras: minimal pairs (with optional speech recognition), tongue twisters, 30-day map ---- */
-  var spUI = { tab: 'practice', pair: null, word: null, res: '', ok: 0, tries: 0, listening: false };
-  var MIN_PAIRS = [['סִיר', 'שִׁיר'], ['סַל', 'שֶׁל'], ['סַם', 'שֵׁם'], ['סַק', 'שַׂק'], ['סֵד', 'שֵׁד'], ['סַעַר', 'שַׁעַר'], ['נֶסֶר', 'נֶשֶׁר'], ['חַסָּה', 'חָשָׁה'], ['סָפָה', 'שָׂפָה'], ['כּוֹס', 'כּוֹשׁ'], ['סוֹף', 'שׁוֹף'], ['סָבָא', 'שָׁבָא']];
+  var spUI = { tab: 'lab', pair: null, word: null, res: '', ok: 0, tries: 0, listening: false };
+  var MIN_PAIRS = [['סִיר', 'שִׁיר'], ['סַל', 'שֶׁל'], ['סַם', 'שֵׁם'], ['סוֹד', 'שׁוֹד'], ['סֵד', 'שֵׁד'], ['סַעַר', 'שַׁעַר'], ['נֶסֶר', 'נֶשֶׁר'], ['חַסָּה', 'חָשָׁה'], ['סָר', 'שָׁר'], ['חָס', 'חָשׁ'], ['סוֹף', 'שׁוֹף'], ['סָבָא', 'שָׁבָא']];
   var TWISTERS = ['שָׂרָה שָׁרָה שִׁיר שָׂמֵחַ, שִׁיר שָׂמֵחַ שָׁרָה שָׂרָה', 'סָבְתָא סוֹרֶגֶת סְוֶודֶר סָגֹל לְסַבָּא', 'שְׁמוֹנָה שׁוּעָלִים שׁוֹעֲטִים בַּשָּׂדֶה', 'סוּס סָגֹל סוֹחֵב סַל שֶׁל סְחוֹרָה', 'שֵׁשׁ שׁוֹשַׁנִּים וּשְׁלוֹשָׁה שְׁקֵדִים', 'סְנָאִי סַקְרָן סוֹפֵר סֻכָּרִיּוֹת', 'שׁוּשׁ שׁוֹתָה שׁוֹקוֹ שׁוֹקוֹלָד', 'סַבָּא סִפֵּר סִפּוּר עַל סִירָה וְסוּס', 'שֶׁמֶשׁ שׁוֹקַעַת, שָׁמַיִם שְׁקֵטִים', 'סִיגָלִית סִדְּרָה סְפָרִים בַּסִּפְרִיָּה'];
   function plain(w) { return String(w).replace(/[֑-ׇ]/g, '').trim(); }
   function speechRec() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }

@@ -199,3 +199,17 @@ test('running late: shifts until the next rest, which gets shorter', () => {
   assert.strictEqual(none.absorbedBy, null); assert.strictEqual(none.leftover, 10);
   assert.strictEqual(C.planDelay([{ id: 'r', time: '12:00', title: 'מנוחה' }, { id: 'z', time: '13:00', title: 'x' }], 0, 10).changes.length, 2, 'a rest you are late for does not absorb itself');
 });
+
+test('gym tools: plates, warm-up, % table, recovery', () => {
+  const C = require('../core.js');
+  assert.deepStrictEqual(C.platesPerSide(100, 20).plates, [25, 15]);
+  assert.deepStrictEqual(C.platesPerSide(62.5, 20).plates, [20, 1.25]);
+  assert.strictEqual(C.platesPerSide(61, 20).left, 0.5);
+  assert.deepStrictEqual(C.platesPerSide(20, 20).plates, []);
+  const w = C.warmupSets(80, 20);
+  assert.deepStrictEqual(w.map(x => x.kg), [20, 40, 55, 67.5]);
+  assert.ok(w.every(x => x.kg < 80));
+  assert.deepStrictEqual(C.warmupSets(20, 20), []);
+  const t = C.pctTable(100); assert.strictEqual(t[0].kg, 95); assert.strictEqual(t[7].kg, 60);
+  assert.strictEqual(C.recoveryStatus(null), 'none'); assert.strictEqual(C.recoveryStatus(10), 'sore'); assert.strictEqual(C.recoveryStatus(30), 'rec'); assert.strictEqual(C.recoveryStatus(50), 'ready');
+});

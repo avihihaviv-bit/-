@@ -1,5 +1,7 @@
 /* Maslul UX pass: small, app-wide improvements that don't belong to one feature.
-   - goals: a real empty state with ready-made goals (each with steps), one tap to create */
+   - goals: a real empty state with ready-made goals (each with steps), one tap to create
+   - "עוד" sheet: one handle (was two), "recent pages" row on top
+   - long pages on phones: a back-to-top pill */
 (function () {
   'use strict';
   var F = window.MaslulFeatures, C = window.MaslulCore;
@@ -32,4 +34,42 @@
   }
   var prevGoals = F.hooks.goals;
   F.hooks.goals = function (el) { if (prevGoals) prevGoals(el); try { goalsEmpty(el); } catch (e) { console.error('ux goals', e); } };
+  /* ---- recent pages in the "עוד" sheet ---- */
+  function recents() { var p = S().prefs = S().prefs || {}; p.recentPanels = Array.isArray(p.recentPanels) ? p.recentPanels : []; return p.recentPanels; }
+  function track(id) {
+    if (!id || id === 'dashboard') return;
+    var r = recents(), i = r.indexOf(id); if (i >= 0) r.splice(i, 1); r.unshift(id); if (r.length > 6) r.length = 6; api().save();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-more-panel],[data-panel]');
+    if (b) track(b.dataset.morePanel || b.dataset.panel);
+  }, true);
+  function enhanceSheet(sheet) {
+    if (sheet.dataset.uxDone) return; sheet.dataset.uxDone = '1';
+    var ids = recents().filter(function (id) { return sheet.querySelector('[data-more-panel="' + id + '"]'); }).slice(0, 4);
+    if (!ids.length) return;
+    var grid = document.createElement('div'); grid.className = 'more-grid ux-recent';
+    ids.forEach(function (id) {
+      var t = sheet.querySelector('[data-more-panel="' + id + '"]').cloneNode(true);
+      t.classList.remove('active'); t.removeAttribute('data-more-panel');
+      t.addEventListener('click', function () { track(id); api().closeModal(); api().showPanel(id); });
+      grid.appendChild(t);
+    });
+    var title = document.createElement('div'); title.className = 'more-group-title'; title.textContent = 'אחרונים';
+    var first = sheet.querySelector('.more-group-title');
+    if (first) { sheet.insertBefore(title, first); sheet.insertBefore(grid, first); }
+  }
+  var mr = document.getElementById('modal-root');
+  if (mr && window.MutationObserver) new MutationObserver(function () { var sh = mr.querySelector('.more-sheet'); if (sh) enhanceSheet(sh); }).observe(mr, { childList: true, subtree: true });
+
+  /* ---- back to top on long pages (phones) ---- */
+  var topBtn = document.createElement('button');
+  topBtn.className = 'ux-top'; topBtn.type = 'button'; topBtn.setAttribute('aria-label', 'חזרה למעלה'); topBtn.textContent = '↑ למעלה';
+  topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.body.appendChild(topBtn);
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () { ticking = false; topBtn.classList.toggle('on', window.scrollY > 1400 && window.innerWidth < 900); });
+  }, { passive: true });
 })();

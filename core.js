@@ -348,6 +348,28 @@
   /* ---------- fitness ---------- */
   // Epley estimate of a one-rep max; reps<=1 means the weight itself
   function e1rm(kg, reps) { kg = +kg || 0; reps = +reps || 0; if (!kg) return 0; return reps <= 1 ? kg : Math.round(kg * (1 + reps / 30) * 10) / 10; }
+  // ---- gym tools ----
+  function round25(x) { return Math.round(x / 2.5) * 2.5; }
+  // plates for ONE side of the bar (greedy, heaviest first). left = what couldn't be loaded per side
+  function platesPerSide(target, bar, plates) {
+    plates = (plates || [25, 20, 15, 10, 5, 2.5, 1.25]).slice().sort(function (a, b) { return b - a; });
+    var side = (target - bar) / 2, out = [];
+    if (!(side > 0)) return { plates: [], left: 0, side: 0 };
+    var left = Math.round(side * 100) / 100;
+    plates.forEach(function (pl) { while (left >= pl - 1e-9) { out.push(pl); left = Math.round((left - pl) * 100) / 100; } });
+    return { plates: out, left: left, side: side };
+  }
+  function warmupSets(work, bar) {
+    bar = bar == null ? 20 : bar;
+    if (!(work > bar)) return [];
+    var steps = [[0, 10], [0.5, 6], [0.7, 4], [0.85, 2]], out = [];
+    steps.forEach(function (s) { var kg = s[0] ? round25(work * s[0]) : bar; if (kg < bar) kg = bar; if (kg < work && !out.some(function (o) { return o.kg === kg; })) out.push({ kg: kg, reps: s[1] }); });
+    return out;
+  }
+  function pctTable(oneRm) {
+    return [[95, 2], [90, 4], [85, 6], [80, 8], [75, 10], [70, 12], [65, 15], [60, 18]].map(function (r) { return { pct: r[0], kg: round25(oneRm * r[0] / 100), reps: r[1] }; });
+  }
+  function recoveryStatus(hours) { return hours == null ? 'none' : hours < 24 ? 'sore' : hours < 48 ? 'rec' : 'ready'; }
   function parseRepRange(r) {
     var m = String(r || '').match(/(\d+)\s*[-–]\s*(\d+)/);
     if (m) return { min: +m[1], max: +m[2] };
@@ -579,7 +601,7 @@
     planDelay: planDelay, activityKey: activityKey, activityInfo: activityInfo,
     localCoachReply: localCoachReply,
     estimateFood: estimateFood, estimateMeals: estimateMeals, shoppingList: shoppingList,
-    e1rm: e1rm, parseRepRange: parseRepRange, suggestNext: suggestNext, nextSplitIndex: nextSplitIndex, weekStartKey: weekStartKey,
+    e1rm: e1rm, platesPerSide: platesPerSide, warmupSets: warmupSets, pctTable: pctTable, recoveryStatus: recoveryStatus, round25: round25, parseRepRange: parseRepRange, suggestNext: suggestNext, nextSplitIndex: nextSplitIndex, weekStartKey: weekStartKey,
     SCHEMA_VERSION: SCHEMA_VERSION, DEFAULT_WIDGETS: DEFAULT_WIDGETS, PRIORITY_RANK: PRIORITY_RANK, STATUSES: STATUSES,
     dkey: dkey, parseKey: parseKey, addDays: addDays,
     migrate: migrate, validateBackup: validateBackup, makeBackup: makeBackup,

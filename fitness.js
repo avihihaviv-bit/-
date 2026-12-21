@@ -116,13 +116,13 @@
     var f = FS(); plan();
     // default: free logging (any exercise), unless a plan workout is running
     if (!ui.tab) ui.tab = f.active ? 'today' : 'quick';
-    var tabs = [['quick', 'רישום'], ['today', f.active ? 'אימון פעיל •' : 'לפי תוכנית'], ['progress', 'התקדמות'], ['plan', 'תוכנית'], ['log', 'יומן'], ['library', 'ספרייה']];
+    var tabs = [['quick', 'רישום'], ['today', f.active ? 'אימון פעיל •' : 'לפי תוכנית'], ['progress', 'התקדמות'], ['plan', 'תוכנית'], ['log', 'יומן'], ['tools', '🧮 כלים'], ['library', 'ספרייה']];
     el.innerHTML = '<div class="page-head"><div><h2 class="page-title">כושר</h2><p class="page-sub">אימון לפי תוכנית, מעקב משקלים, התקדמות וטיפים</p></div></div>' +
       '<div class="fx-tabs">' + tabs.map(function (t) { return '<button class="fx-tab' + (ui.tab === t[0] ? ' active' : '') + '" data-ft-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="ft-body"></div>';
     var body = el.querySelector('#ft-body');
     try {
-      ({ quick: function (b, e) { renderLog(b, e, 'quick'); }, today: renderToday, progress: renderProgress, plan: renderPlan, log: function (b, e) { renderLog(b, e, 'log'); }, library: renderLibrary })[ui.tab](body, el);
+      ({ quick: function (b, e) { renderLog(b, e, 'quick'); }, today: renderToday, progress: renderProgress, plan: renderPlan, log: function (b, e) { renderLog(b, e, 'log'); }, tools: renderTools, library: renderLibrary })[ui.tab](body, el);
     } catch (e) { console.error(e); body.innerHTML = '<div class="card">משהו השתבש במסך הזה. הנתונים שלך בטוחים.</div>'; }
     U().on(el, '[data-ft-tab]', 'click', function (b) { ui.tab = b.dataset.ftTab; render(el); });
   }
@@ -302,7 +302,7 @@
   /* ---------- PROGRESS ---------- */
   function renderProgress(body, el) {
     var log = S().workoutLog || [], f = FS(), today = tk();
-    if (!log.length) { body.innerHTML = U().emptyState('chart', 'עוד אין נתונים', 'התחל אימון ורשום סטים, והגרפים יתמלאו.'); return; }
+    if (!log.length) { body.innerHTML = recoveryHtml(false) + U().emptyState('chart', 'עוד אין נתונים', 'התחל אימון ורשום סטים, והגרפים יתמלאו.'); return; }
     var weeks = [], wl = [], sessW = [];
     for (var w = 7; w >= 0; w--) {
       var ws = C.addDays(C.weekStartKey(today), -7 * w), we = C.addDays(ws, 6);
@@ -323,7 +323,7 @@
     var prs = names.map(function (n) { var b = null; setsOf(n).forEach(function (e) { var v = C.e1rm(e.kg, e.reps); if (!b || v > b.v) b = { v: v, e: e }; }); return { n: n, b: b }; }).filter(function (x) { return x.b && x.b.v > 0; }).sort(function (a, b) { return b.b.v - a.b.v; });
     var recentPRs = f.sessions.slice().reverse().filter(function (s) { return s.prs && s.prs.length; }).slice(0, 5);
     var totalSets = log.length, monthSets = log.filter(function (e) { return setDate(e) >= monthStart; }).length;
-    body.innerHTML =
+    body.innerHTML = recoveryHtml(false) +
       '<div class="fx-kpis">' + U().kpi('אימונים השבוע', sessW[7] + '/' + f.weeklyGoal) + U().kpi('רצף שבועות ביעד', weekStreak() + ' 🔥') + U().kpi('נפח השבוע', weeks[7] + ' ק״ג', weeks[6] ? (weeks[7] >= weeks[6] ? '▲ ' : '▼ ') + Math.abs(Math.round((weeks[7] - weeks[6]) / Math.max(1, weeks[6]) * 100)) + '% משבוע שעבר' : '') + U().kpi('סטים החודש', monthSets, 'סה״כ ' + totalSets) + '</div>' +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>התקדמות בתרגיל</h3><select id="ft-ex-sel" aria-label="בחר תרגיל">' + names.map(function (n) { return '<option' + (n === ui.exSel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
         (h.length > 1 ? '<p class="page-sub">1RM משוער לכל אימון (כמה היית מרים לחזרה אחת). שיא: <b>' + Math.max.apply(null, best) + ' ק״ג</b> · משקל עבודה אחרון: <b>' + topSet[topSet.length - 1] + ' ק״ג</b></p>' + U().barChart(best, h.map(function (s) { return U().fmtDate(s.date); }), { unit: ' ק״ג', showLabels: h.length <= 8, highlight: best.length - 1, aria: 'התקדמות 1RM משוער' }) :
@@ -366,7 +366,7 @@
           (editing ? '<button class="btn btn-ghost btn-sm" data-ex-add="' + d.id + '" style="margin-top:8px;">' + ic('plus') + 'תרגיל</button>' : '') +
         '</div>';
       }).join('') +
-      '<div class="fx-btn-row"><button class="btn btn-ghost btn-sm" id="ft-day-add">' + ic('plus') + 'יום אימון</button><button class="btn btn-ghost btn-sm" id="ft-plan-reset">' + ic('reset') + 'תוכנית ברירת מחדל</button></div>';
+      '<div class="fx-btn-row"><button class="btn btn-primary btn-sm" id="ft-tpls">📋 תבניות תוכנית</button><button class="btn btn-ghost btn-sm" id="ft-day-add">' + ic('plus') + 'יום אימון</button><button class="btn btn-ghost btn-sm" id="ft-plan-reset">' + ic('reset') + 'תוכנית ברירת מחדל</button></div>';
     var goal = function (d) { f.weeklyGoal = Math.max(1, Math.min(7, f.weeklyGoal + d)); save(); render(el); };
     body.querySelector('#ft-goal-m').addEventListener('click', function () { goal(-1); });
     body.querySelector('#ft-goal-p').addEventListener('click', function () { goal(1); });
@@ -382,6 +382,7 @@
     U().on(body, '[data-ex-add]', 'click', function (b) { openExerciseEditor(dayById(b.dataset.exAdd), null, el); });
     U().on(body, '[data-ex-edit]', 'click', function (b) { var q = b.dataset.exEdit.split('|'), d = dayById(q[0]); openExerciseEditor(d, d.exercises.filter(function (x) { return x.id === q[1]; })[0], el); });
     body.querySelector('#ft-day-add').addEventListener('click', function () { var d = { id: uid(), name: 'יום ' + (p.days.length + 1), focus: '', exercises: [] }; p.days.push(d); ui.editDay = d.id; save(); render(el); });
+    body.querySelector('#ft-tpls').addEventListener('click', function () { openTemplates(el); });
     body.querySelector('#ft-plan-reset').addEventListener('click', function () { api().openConfirmModal('להחזיר את התוכנית לברירת המחדל? (היומן וההיסטוריה לא נמחקים)', function () { FS().plan = defaultPlan(); ui.editDay = null; save(); render(el); }); });
   }
   function openExerciseEditor(day, x, el) {
@@ -597,6 +598,85 @@
   }
 
   // register as the fitness screen (overrides the old single long page; old functions stay for the Log tab)
+  /* ---------- RECOVERY MAP ---------- */
+  var REC_GROUPS = [['חזה', '🛡️'], ['גב', '🪽'], ['כתפיים', '🏔️'], ['ידיים', '💪'], ['רגליים', '🦵'], ['בטן', '🎯']];
+  var CALIS_MAP = { push: ['חזה', 'כתפיים', 'ידיים'], pull: ['גב', 'ידיים'], legs: ['רגליים'], core: ['בטן'] };
+  function lastTrained() {
+    var last = {}, put = function (g, t) { if (t && (!last[g] || t > last[g])) last[g] = t; };
+    (S().workoutLog || []).forEach(function (e) { var d = setDate(e); put(groupOf(e.machine), e.at || (d ? C.parseKey(d).getTime() + 18 * 3600e3 : 0)); });
+    var cs = S().calis || {}, exs = {}; (cs.exercises || []).forEach(function (x) { exs[x.id] = x; });
+    (cs.log || []).forEach(function (l) { var x = exs[l.exId]; (x && CALIS_MAP[x.cat] || []).forEach(function (g) { put(g, l.at); }); });
+    return last;
+  }
+  function recoveryData() {
+    var last = lastTrained(), now = Date.now();
+    return REC_GROUPS.map(function (g) { var t = last[g[0]], h = t ? (now - t) / 3600e3 : null; return { g: g[0], emo: g[1], h: h, st: C.recoveryStatus(h) }; });
+  }
+  function recoveryHtml(compact) {
+    var R = recoveryData(), LBL = { none: 'עוד לא אומן', sore: 'אומן היום', rec: 'מתאושש', ready: 'מוכן' };
+    var ready = R.filter(function (x) { return x.st === 'ready' || x.st === 'none'; }).sort(function (a, b) { return (b.h == null ? 1e9 : b.h) - (a.h == null ? 1e9 : a.h); });
+    // which plan day trains mostly rested muscles?
+    var best = null; plan().days.forEach(function (d) { var gs = {}; d.exercises.forEach(function (x) { gs[x.group] = 1; }); var keys = Object.keys(gs).filter(function (g) { return REC_GROUPS.some(function (r) { return r[0] === g; }); }); if (!keys.length) return; var ok = keys.filter(function (g) { var r = R.filter(function (x) { return x.g === g; })[0]; return r && (r.st === 'ready' || r.st === 'none'); }).length / keys.length; if (!best || ok > best.ok) best = { d: d, ok: ok }; });
+    var chips = R.map(function (x) { return '<div class="ft-rec ' + x.st + '"><span class="ft-rec-e">' + x.emo + '</span><b>' + x.g + '</b><span>' + LBL[x.st] + (x.st === 'rec' ? ' · עוד ~' + Math.max(1, Math.round(48 - x.h)) + ' ש׳' : x.h != null && x.st === 'ready' ? ' · ' + Math.floor(x.h / 24) + ' ימים' : '') + '</span></div>'; }).join('');
+    return '<div class="card fx-card-gap ft-recovery"><div class="fx-row-between"><h3>🔋 מפת התאוששות</h3><span class="page-sub">שריר צריך ~48 שעות</span></div><div class="ft-rec-grid">' + chips + '</div>' +
+      '<div class="page-sub" style="margin-top:8px;">' + (ready.length ? '✅ מוכנים לאימון: <b>' + ready.slice(0, 4).map(function (x) { return x.g; }).join(', ') + '</b>' : 'כל השרירים בהתאוששות. יום מנוחה או קרדיו קל יהיו מצוינים.') + (best && best.ok >= 0.6 && !compact ? '<br>📋 מתאים היום מהתוכנית: <b>' + esc(best.d.name) + '</b>' : '') + '</div></div>';
+  }
+
+  /* ---------- TOOLS ---------- */
+  var PLATE_COL = { 25: '#e11d48', 20: '#2563eb', 15: '#eab308', 10: '#16a34a', 5: '#e5e7eb', 2.5: '#334155', 1.25: '#94a3b8' };
+  function renderTools(body) {
+    var t = ui.tools = ui.tools || { target: 60, bar: 20, w: 60, r: 8, work: 60 };
+    var pp = C.platesPerSide(t.target, t.bar), oneRm = C.e1rm(t.w, t.r), wu = C.warmupSets(t.work, t.bar);
+    var bars = pp.plates.map(function (p) { return '<i class="ft-plate" style="background:' + PLATE_COL[p] + ';height:' + (40 + p * 2.4) + 'px" title="' + p + '">' + p + '</i>'; }).join('');
+    body.innerHTML =
+      '<div class="card"><h3>🏋️ מחשבון פלטות</h3><p class="page-sub">כמה פלטות לשים בכל צד של המוט.</p>' +
+        '<div class="ft-tools-row"><label>משקל כולל (ק״ג)<input type="number" inputmode="decimal" step="2.5" min="0" max="400" id="tl-target" value="' + t.target + '"></label><label>מוט<select id="tl-bar">' + [[20, 'אולימפי 20'], [15, '15'], [10, 'קצר 10'], [0, 'בלי מוט']].map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === t.bar ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></label></div>' +
+        (t.target <= t.bar ? '<p class="page-sub">' + (t.target === t.bar ? 'רק המוט, בלי פלטות.' : 'המשקל קטן מהמוט.') + '</p>' :
+          '<div class="ft-bar-vis" dir="ltr"><span class="ft-sleeve"></span>' + bars + '<span class="ft-collar"></span></div><div class="ft-plates-txt">בכל צד: <b>' + (pp.plates.length ? pp.plates.join(' + ') + ' ק״ג' : '—') + '</b>' + (pp.left ? ' <span class="ad-warn">(חסר ' + pp.left + ' ק״ג בכל צד, אין פלטה כזו)</span>' : '') + '</div>') + '</div>' +
+      '<div class="card fx-card-gap"><h3>📈 1RM וטבלת אחוזים</h3><p class="page-sub">הכנס סט שעשית, וקבל הערכה כמה היית מרים לחזרה אחת, ובאיזה משקל לעבוד לכל מספר חזרות.</p>' +
+        '<div class="ft-tools-row"><label>משקל<input type="number" inputmode="decimal" step="2.5" min="0" id="tl-w" value="' + t.w + '"></label><label>חזרות<input type="number" inputmode="numeric" min="1" max="30" id="tl-r" value="' + t.r + '"></label><div class="ft-1rm"><b class="num">' + oneRm + '</b><span>1RM משוער</span></div></div>' +
+        (oneRm ? '<div class="ft-pct">' + C.pctTable(oneRm).map(function (x) { return '<div><b class="num">' + x.kg + '</b><span>' + x.pct + '% · ~' + x.reps + ' חזרות</span></div>'; }).join('') + '</div>' : '') +
+        '<p class="page-sub" style="font-size:11.5px;margin:8px 0 0;">הערכה לפי נוסחת Epley. לא לנסות חזרה מקסימלית אמיתית בלי מאמן או שומר.</p></div>' +
+      '<div class="card fx-card-gap"><h3>🔥 סטים של חימום</h3><p class="page-sub">לפני משקל העבודה: כמה סטים קלים שמכינים את השרירים והמפרקים.</p>' +
+        '<div class="ft-tools-row"><label>משקל עבודה<input type="number" inputmode="decimal" step="2.5" min="0" id="tl-work" value="' + t.work + '"></label></div>' +
+        (wu.length ? '<div class="ft-wu">' + wu.map(function (s, i) { return '<div><span class="num">' + (i + 1) + '</span><b class="num">' + s.kg + ' ק״ג × ' + s.reps + '</b></div>'; }).join('') + '<div class="work"><span>💪</span><b class="num">' + t.work + ' ק״ג · סטי עבודה</b></div></div>' : '<p class="page-sub">משקל העבודה צריך להיות גבוה מהמוט.</p>') + '</div>';
+    var rerender = U().debounce(function () { renderTools(body); var a = document.activeElement; }, 450);
+    var bind = function (id, key, parse) { var e = body.querySelector('#' + id); e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', function () { var v = parse(e.value); if (!isNaN(v)) { t[key] = v; if (e.tagName === 'SELECT') renderTools(body); else rerender(); } }); };
+    bind('tl-target', 'target', parseFloat); bind('tl-bar', 'bar', parseFloat); bind('tl-w', 'w', parseFloat); bind('tl-r', 'r', function (v) { return Math.max(1, parseInt(v, 10)); }); bind('tl-work', 'work', parseFloat);
+  }
+
+  /* ---------- PLAN TEMPLATES ---------- */
+  var TPLS = [
+    { id: 'ppl', name: 'Push / Pull / Legs', desc: '3 ימים: דחיפה, משיכה, רגליים. אפשר לחזור פעמיים בשבוע', days: function () { return [
+      { name: 'Push', focus: 'חזה, כתפיים, יד אחורית', exercises: [ex('לחיצת חזה', 'חזה', 3, '6-10', 'weight', 120), ex('לחיצת חזה בשיפוע', 'חזה', 3, '8-12'), ex('לחיצת כתפיים', 'כתפיים', 3, '8-12'), ex('הרחקת כתפיים', 'כתפיים', 3, '12-15', 'weight', 60), ex('פשיטת מרפקים בפולי', 'ידיים', 3, '10-12', 'weight', 75)] },
+      { name: 'Pull', focus: 'גב, כתף אחורית, יד קדמית', exercises: [ex('פולי עליון', 'גב', 3, '8-12'), ex('מתח', 'גב', 2, '5-8', 'bodyweight', 150), ex('חתירה בכבל', 'גב', 3, '8-12'), ex('כתף אחורית', 'כתפיים', 3, '12-15', 'weight', 60), ex('כפיפת מרפקים', 'ידיים', 3, '10-12', 'weight', 75)] },
+      { name: 'Legs', focus: 'רגליים, בטן', exercises: [ex('לחיצת רגליים', 'רגליים', 3, '8-12', 'weight', 120), ex('כפיפת ברכיים', 'רגליים', 3, '10-12'), ex('פשיטת ברכיים', 'רגליים', 3, '10-12'), ex('תאומים', 'רגליים', 3, '12-15', 'weight', 60), ex('הרמת רגליים', 'בטן', 3, '10-15', 'bodyweight', 60)] }]; } },
+    { id: 'ul', name: 'Upper / Lower', desc: '4 ימים: פלג גוף עליון ותחתון לסירוגין (התוכנית המקורית)', days: function () { return defaultPlan().days; } },
+    { id: 'vtaper', name: 'V-Taper (גב וכתפיים)', desc: 'מבוסס על הטיפים שלך: דגש על רחב גבי, כתף צדית ואחורית, בלי להזניח רגליים', days: function () { return [
+      { name: 'V1 · גב וכתפיים', focus: 'רחב גבי, כתף צדית ואחורית', exercises: [ex('פולי עליון', 'גב', 3, '8-12'), ex('מתח', 'גב', 3, '5-8', 'bodyweight', 150), ex('פולי עליון אחיזה צרה', 'גב', 3, '10-12'), ex('הרחקת כתפיים', 'כתפיים', 4, '12-15', 'weight', 60), ex('כתף אחורית', 'כתפיים', 3, '12-15', 'weight', 60)] },
+      { name: 'V2 · חזה, כתפיים ובטן', focus: 'חזה עליון, כתפיים, בטן', exercises: [ex('לחיצת כתפיים', 'כתפיים', 3, '8-12'), ex('לחיצת חזה בשיפוע', 'חזה', 3, '8-12'), ex('הרחקת כתפיים', 'כתפיים', 3, '12-15', 'weight', 60), ex('כפיפות בטן', 'בטן', 3, '12-15', 'bodyweight', 60), ex('פלאנק (שניות)', 'בטן', 3, '30-60', 'bodyweight', 60)] },
+      { name: 'V3 · גב ורגליים', focus: 'גב עליון, רגליים', exercises: [ex('חתירה נמוכה', 'גב', 3, '8-12'), ex('פולי עליון', 'גב', 3, '10-12'), ex('לחיצת רגליים', 'רגליים', 3, '8-12', 'weight', 120), ex('כפיפת ברכיים', 'רגליים', 3, '10-12'), ex('תאומים', 'רגליים', 3, '12-15', 'weight', 60)] }]; } },
+    { id: 'full', name: 'Full Body למתחילים', desc: '3 ימים בשבוע, כל הגוף בכל אימון. בסיס חזק ופשוט', days: function () { var d = function (n) { return { name: n, focus: 'כל הגוף', exercises: [ex('לחיצת חזה', 'חזה', 3, '8-12'), ex('פולי עליון', 'גב', 3, '8-12'), ex('לחיצת רגליים', 'רגליים', 3, '10-12', 'weight', 120), ex('לחיצת כתפיים', 'כתפיים', 2, '10-12'), ex('חתירה בכבל', 'גב', 2, '10-12'), ex('פלאנק (שניות)', 'בטן', 2, '30-45', 'bodyweight', 60)] }; }; return [d('Full A'), d('Full B'), d('Full C')]; } }
+  ];
+  function openTemplates(el) {
+    var f = FS();
+    var m = U().openModal('<h3>📋 תבניות תוכנית</h3><p class="page-sub">החלפת תוכנית לא מוחקת שום אימון שרשמת. התוכנית הנוכחית נשמרת ואפשר לחזור אליה.</p>' +
+      '<div class="pl-pick">' + TPLS.map(function (t) { var n = t.days().length; return '<button class="pl-pick-b" data-tpl="' + t.id + '"><b>' + esc(t.name) + '</b><span class="page-sub">' + esc(t.desc) + ' · ' + n + ' ימים</span></button>'; }).join('') + '</div>' +
+      (f.planBackup ? '<button class="btn btn-ghost btn-block" id="tp-undo">↩ חזור לתוכנית הקודמת</button>' : '') +
+      '<div class="modal-actions"><button class="btn btn-ghost" id="tp-x" aria-label="סגור">' + ic('x') + '</button></div>', { noFocus: true });
+    m.querySelector('#tp-x').addEventListener('click', api().closeModal);
+    var un = m.querySelector('#tp-undo'); if (un) un.addEventListener('click', function () { var cur = f.plan; f.plan = f.planBackup; f.planBackup = cur; save(); api().closeModal(); api().toast('חזרת לתוכנית הקודמת', 'success'); render(el); });
+    U().on(m, '[data-tpl]', 'click', function (b) {
+      if (f.active) { api().toast('יש אימון פעיל. סיים אותו לפני החלפת תוכנית', 'error'); return; }
+      var t = TPLS.filter(function (x) { return x.id === b.dataset.tpl; })[0];
+      api().closeModal();
+      api().openConfirmModal('להחליף את התוכנית ל"' + t.name + '"? האימונים שרשמת נשארים, ואפשר לחזור לתוכנית הנוכחית.', function () {
+        f.planBackup = JSON.parse(JSON.stringify(f.plan));
+        f.plan = { days: t.days().map(function (d) { return { id: uid(), name: d.name, focus: d.focus, exercises: d.exercises }; }) };
+        f.splitIdx = 0; save(); api().toast('✓ התוכנית הוחלפה ל' + t.name, 'success'); render(el);
+      }, { danger: false, confirmLabel: 'החלף תוכנית', title: 'החלפת תוכנית' });
+    });
+  }
   F.modules.push({ id: 'fitness', label: 'כושר', icon: 'dumbbell', group: 'body', render: render, override: true });
   F.fitness = { startRest: startRest, render: render };
 })();
