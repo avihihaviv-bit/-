@@ -1092,3 +1092,7 @@ select { background-color: var(--surface); color: var(--text); border-color: var
 .ch-note { font-size: 12px; margin: 10px 0 0; }
 #chime-card .settings-row { gap: 12px; }
 #chime-card input[type=range] { accent-color: var(--accent); }
+
+/* ---- nutrition: snacks toggle ---- */
+.nt-snack-btn { margin-top: 10px; }
+.nt-meal.nt-snack { opacity: .85; border-style: dashed; }
