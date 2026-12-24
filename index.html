@@ -5424,6 +5424,7 @@
         placeholder.className = 't-item drop-indicator';
         row.after(placeholder);
         try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        var startY = e.clientY, moved = false; // a plain tap must never change the time
 
         function itemsExcludingDragged() {
           return Array.prototype.filter.call(container.querySelectorAll('.t-item'), function (it) {
@@ -5431,6 +5432,8 @@
           });
         }
         function onMove(ev) {
+          if (!moved && Math.abs(ev.clientY - startY) < 12) return;
+          moved = true;
           var items = itemsExcludingDragged();
           var placed = false;
           for (var i = 0; i < items.length; i++) {
@@ -5451,6 +5454,8 @@
 
           var prevEl = placeholder.previousElementSibling;
           var nextEl = placeholder.nextElementSibling;
+          // no real drag, or dropped back where it was: leave the time alone
+          if (!moved || prevEl === row || nextEl === row) { placeholder.remove(); renderSchedule(); return; }
           var prevTask = prevEl && prevEl.dataset.id ? list.find(function (t) { return t.id === prevEl.dataset.id; }) : null;
           var nextTask = nextEl && nextEl.dataset.id ? list.find(function (t) { return t.id === nextEl.dataset.id; }) : null;
           placeholder.remove();
