@@ -1096,3 +1096,24 @@ select { background-color: var(--surface); color: var(--text); border-color: var
 /* ---- nutrition: snacks toggle ---- */
 .nt-snack-btn { margin-top: 10px; }
 .nt-meal.nt-snack { opacity: .85; border-style: dashed; }
+
+/* ---- fitness: weekly split ---- */
+.ft-wk-plan { display: block; font-size: 10px; line-height: 1.2; color: var(--text-muted, #888); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ft-wk-plan.opt { font-style: italic; opacity: .75; }
+.ft-week-plan { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ft-wp { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.08)); text-align: center; min-width: 0; }
+.ft-wp span { font-size: 12px; color: var(--text-muted, #888); }
+.ft-wp b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ft-wp small { font-size: 10px; color: var(--text-muted, #888); }
+.ft-wp.on { background: color-mix(in srgb, var(--accent, #6c5ce7) 16%, transparent); }
+.ft-wp.opt { border: 1px dashed color-mix(in srgb, var(--accent, #6c5ce7) 50%, transparent); }
+.ft-wp.today { outline: 2px solid var(--accent, #6c5ce7); outline-offset: -2px; }
+.ft-day-when { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.ft-day-when select { min-height: 36px; }
+.ft-day-when label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+@media (max-width: 480px) {
+  .ft-week-plan { gap: 4px; }
+  .ft-wp { padding: 7px 1px; }
+  .ft-wp b { font-size: 11px; letter-spacing: -.2px; text-overflow: clip; }
+  .ft-wp small { font-size: 9.5px; }
+}

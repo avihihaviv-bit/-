@@ -113,6 +113,7 @@
 
   /* ---------------- render ---------------- */
   function render(el) {
+    try { migrateWeekly(); } catch (e) { console.error('fitness weekly', e); }
     var f = FS(); plan();
     // default: free logging (any exercise), unless a plan workout is running
     if (!ui.tab) ui.tab = f.active ? 'today' : 'quick';
@@ -145,25 +146,31 @@
   function renderToday(body, el) {
     var f = FS(), p = plan();
     if (f.active) return renderActive(body, el);
-    var idx = ui.pickDay != null ? ui.pickDay : C.nextSplitIndex(f.sessions, p.days);
-    var day = p.days[idx] || p.days[0];
+    var weekly = isWeekly(p), dowNow = C.parseKey(tk()).getDay();
+    var autoIdx = weekly ? weeklyIndex(p, dowNow) : C.nextSplitIndex(f.sessions, p.days);
+    var idx = ui.pickDay != null ? ui.pickDay : autoIdx;
+    var rest = idx < 0, day = rest ? null : (p.days[idx] || p.days[0]);
+    var nx = weekly ? nextWeekly(p, dowNow) : null;
+    var chipName = function (d) { return (weekly && d.dow != null ? DOW[d.dow] + ' · ' : '') + d.name; };
     var w = weekStats(), streak = weekStreak();
     var strip = '';
-    for (var i = 0; i < 7; i++) { var k = C.addDays(w.ws, i); strip += '<div class="fx-wk-cell' + (w.days[k] ? ' great' : '') + (k === tk() ? ' today' : '') + (k > tk() ? ' fut' : '') + '"><span>' + U().HE_DAYS_SHORT[i] + '</span><b>' + (w.days[k] ? '💪' : '·') + '</b></div>'; }
+    for (var i = 0; i < 7; i++) { var k = C.addDays(w.ws, i), pd = weekly ? p.days[weeklyIndex(p, C.parseKey(k).getDay())] : null; strip += '<div class="fx-wk-cell' + (w.days[k] ? ' great' : '') + (k === tk() ? ' today' : '') + (k > tk() ? ' fut' : '') + '"><span>' + U().HE_DAYS_SHORT[i] + '</span><b>' + (w.days[k] ? '💪' : '·') + '</b>' + (weekly ? '<small class="ft-wk-plan' + (pd && pd.optional ? ' opt' : '') + '">' + (pd ? esc(pd.name) : 'מנוחה') + '</small>' : '') + '</div>'; }
     body.innerHTML =
-      '<div class="ft-hero card"><div class="ft-hero-top"><div><div class="page-sub">האימון הבא בתוכנית</div><div class="ft-hero-name">' + esc(day.name) + '</div><div class="page-sub">' + esc(day.focus || '') + ' · ' + day.exercises.length + ' תרגילים · כ-' + estMinutes(day) + ' דק׳</div></div>' +
+      (rest ? '<div class="ft-hero card ft-rest"><div class="ft-hero-top"><div><div class="page-sub">היום</div><div class="ft-hero-name">😴 יום מנוחה</div><div class="page-sub">השרירים גדלים בזמן המנוחה.' + (nx ? ' האימון הבא: <b>' + esc(p.days[nx.idx].name) + '</b> ' + (nx.inDays === 1 ? 'מחר' : 'ביום ' + DOW[nx.dow]) + '.' : '') + '</div></div></div>' +
+        '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini" data-pick="' + i + '">' + esc(chipName(d)) + '</button>'; }).join('') + '</div><p class="page-sub" style="margin:8px 0 0;">רוצה בכל זאת להתאמן? בחר אימון.</p></div>' :
+      '<div class="ft-hero card"><div class="ft-hero-top"><div><div class="page-sub">' + (weekly && ui.pickDay == null ? 'האימון של היום' : 'האימון הבא בתוכנית') + '</div><div class="ft-hero-name">' + esc(day.name) + (day.optional ? ' <span class="fx-chip">לא חובה</span>' : '') + '</div><div class="page-sub">' + esc(day.focus || '') + ' · ' + day.exercises.length + ' תרגילים · כ-' + estMinutes(day) + ' דק׳</div></div>' +
         '<button class="btn btn-primary ft-start" id="ft-start">' + ic('play') + 'התחל אימון</button></div>' +
-        '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini' + (i === idx ? ' fx-mini-on' : '') + '" data-pick="' + i + '">' + esc(d.name) + '</button>'; }).join('') + '</div>' +
+        '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini' + (i === idx ? ' fx-mini-on' : '') + '" data-pick="' + i + '">' + esc(chipName(d)) + '</button>'; }).join('') + '</div>' +
         '<div class="ft-preview">' + day.exercises.map(function (x) {
           var last = lastSessionSets(x.name), sug = last ? C.suggestNext(last.sets, x.reps, x.type) : null;
           return '<div class="ft-prev-row"><span class="ft-prev-name">' + esc(x.name) + '</span><span class="page-sub">' + x.sets + ' סטים × <bdi>' + esc(x.reps) + '</bdi>' + (x.type === 'time' ? ' דק׳' : '') + '</span>' + (sug && x.type !== 'time' ? '<span class="fx-chip fx-chip-accent">' + (sug.action === 'up' ? '▲ ' + sug.kg + ' ק״ג' : '<bdi>' + last.sets.map(function (s) { return fmtSet(s, x.type); }).slice(-1)[0] + '</bdi>') + '</span>' : '') + '</div>';
-        }).join('') + '</div></div>' +
+        }).join('') + '</div></div>') +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>השבוע</h3><span class="page-sub">' + w.count + '/' + f.weeklyGoal + ' אימונים' + (streak ? ' · 🔥 ' + streak + ' שבועות ברצף' : '') + '</span></div>' + U().progressBar(Math.round(w.count / f.weeklyGoal * 100), w.count >= f.weeklyGoal ? 'var(--success)' : null) + '<div class="fx-week-strip" style="margin-top:10px;">' + strip + '</div></div>' +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>⏱ טיימר מנוחה</h3><span class="page-sub">מתחיל לבד אחרי כל סט באימון</span></div><div class="fx-btn-row">' + [60, 90, 120, 150, 180].map(function (s) { return '<button class="btn btn-ghost btn-sm" data-rest="' + s + '">' + (s % 60 ? s + ' שנ׳' : (s / 60) + ' דק׳') + '</button>'; }).join('') + '</div></div>' +
       bodyweightQuickHtml() +
       '<div class="ft-tip page-sub">💡 העיקרון החשוב: <b>עומס מתקדם</b>. כשכל הסטים מגיעים לקצה העליון של טווח החזרות, מעלים משקל. האפליקציה מציעה לך את זה אוטומטית.</div>';
     U().on(body, '[data-pick]', 'click', function (b) { ui.pickDay = +b.dataset.pick; render(el); });
-    body.querySelector('#ft-start').addEventListener('click', function () {
+    var stb = body.querySelector('#ft-start'); if (stb) stb.addEventListener('click', function () {
       f.active = { id: 'ses_' + uid(), dayId: day.id, startedAt: Date.now(), extra: [] }; ui.tab = 'today';
       ui.pickDay = null; save(); render(el); window.scrollTo(0, 0);
     });
@@ -352,13 +359,16 @@
   function renderPlan(body, el) {
     var p = plan(), f = FS();
     body.innerHTML =
-      '<div class="card"><div class="fx-row-between"><h3>יעד שבועי</h3><div class="fx-counter"><button class="wl-step-btn" id="ft-goal-m" aria-label="פחות">−</button><span class="num">' + f.weeklyGoal + '</span><button class="wl-step-btn" id="ft-goal-p" aria-label="יותר">+</button></div></div><p class="page-sub" style="margin:0;">כמה אימונים בשבוע. חלוקת האימונים מסתובבת לפי הסדר: כל אימון מתחיל מהיום הבא בתוכנית.</p></div>' +
+      '<div class="card"><div class="fx-row-between"><h3>יעד שבועי</h3><div class="fx-counter"><button class="wl-step-btn" id="ft-goal-m" aria-label="פחות">−</button><span class="num">' + f.weeklyGoal + '</span><button class="wl-step-btn" id="ft-goal-p" aria-label="יותר">+</button></div></div><p class="page-sub" style="margin:0;">' + (isWeekly(p) ? 'כמה אימונים בשבוע (בלי האימונים שלא חובה). כל אימון משויך ליום בשבוע.' : 'כמה אימונים בשבוע. חלוקת האימונים מסתובבת לפי הסדר: כל אימון מתחיל מהיום הבא בתוכנית.') + '</p></div>' +
+      (isWeekly(p) ? '<div class="card fx-card-gap"><h3>📅 השבוע שלי</h3><div class="ft-week-plan">' + DOW.map(function (dn, dw) { var d = p.days[weeklyIndex(p, dw)]; return '<div class="ft-wp' + (d ? (d.optional ? ' opt' : ' on') : ' rest') + (dw === C.parseKey(tk()).getDay() ? ' today' : '') + '"><span>' + dn + '</span><b>' + (d ? esc(d.name) : '😴') + '</b>' + (d && d.optional ? '<small>לא חובה</small>' : (d ? '' : '<small>מנוחה</small>')) + '</div>'; }).join('') + '</div></div>' : '') +
       p.days.map(function (d, di) {
         var editing = ui.editDay === d.id;
         return '<div class="card fx-card-gap ft-day"><div class="fx-row-between">' +
-          (editing ? '<input type="text" class="ms-input" data-day-name="' + d.id + '" value="' + esc(d.name) + '" maxlength="30" style="flex:1;font-weight:700;">' : '<div><h3 style="margin:0;">' + (di + 1) + '. ' + esc(d.name) + '</h3><div class="page-sub">' + esc(d.focus || '') + ' · כ-' + estMinutes(d) + ' דק׳</div></div>') +
+          (editing ? '<input type="text" class="ms-input" data-day-name="' + d.id + '" value="' + esc(d.name) + '" maxlength="30" style="flex:1;font-weight:700;">' : '<div><h3 style="margin:0;">' + (d.dow != null ? 'יום ' + DOW[d.dow] + ' · ' : (di + 1) + '. ') + esc(d.name) + (d.optional ? ' <span class="fx-chip">לא חובה</span>' : '') + '</h3><div class="page-sub">' + esc(d.focus || '') + ' · כ-' + estMinutes(d) + ' דק׳</div></div>') +
           '<div class="fx-btn-row" style="margin:0;"><button class="fx-mini" data-day-edit="' + d.id + '">' + (editing ? ic('check') + 'סיום' : ic('edit') + 'עריכה') + '</button>' + (editing ? '<button class="fx-mini" data-day-del="' + d.id + '" aria-label="מחק יום">' + ic('trash') + '</button>' : '') + '</div></div>' +
-          (editing ? '<input type="text" class="ms-input" data-day-focus="' + d.id + '" value="' + esc(d.focus || '') + '" placeholder="מיקוד (למשל: חזה, גב)" style="margin-top:8px;width:100%;">' : '') +
+          (editing ? '<input type="text" class="ms-input" data-day-focus="' + d.id + '" value="' + esc(d.focus || '') + '" placeholder="מיקוד (למשל: חזה, גב)" style="margin-top:8px;width:100%;">' +
+            '<div class="ft-day-when"><select data-day-dow="' + d.id + '" aria-label="באיזה יום בשבוע"><option value="">בלי יום קבוע</option>' + DOW.map(function (dn, dw) { return '<option value="' + dw + '"' + (d.dow === dw ? ' selected' : '') + '>יום ' + dn + '</option>'; }).join('') + '</select>' +
+            '<label><input type="checkbox" data-day-opt="' + d.id + '"' + (d.optional ? ' checked' : '') + '> לא חובה</label></div>' : '') +
           '<div class="ft-plan-list">' + d.exercises.map(function (x, xi) {
             return '<div class="ft-plan-ex"><span class="ft-plan-n">' + esc(x.name) + '</span><span class="page-sub">' + x.sets + ' סטים × <bdi>' + esc(x.reps) + '</bdi>' + ' · ' + esc(x.group) + (x.type !== 'weight' ? ' · ' + TYPE_LABEL[x.type] : '') + '</span>' +
               (editing ? '<span class="ft-plan-act"><button class="fx-mini" data-ex-up="' + d.id + '|' + xi + '"' + (xi === 0 ? ' disabled' : '') + ' aria-label="למעלה">▲</button><button class="fx-mini" data-ex-edit="' + d.id + '|' + x.id + '" aria-label="ערוך">' + ic('edit') + '</button><button class="fx-mini" data-ex-del="' + d.id + '|' + x.id + '" aria-label="מחק">' + ic('x') + '</button></span>' : '') + '</div>';
@@ -373,6 +383,14 @@
     U().on(body, '[data-day-edit]', 'click', function (b) { ui.editDay = ui.editDay === b.dataset.dayEdit ? null : b.dataset.dayEdit; render(el); });
     U().on(body, '[data-day-name]', 'change', function (i) { var d = dayById(i.dataset.dayName); d.name = i.value.trim() || d.name; save(); });
     U().on(body, '[data-day-focus]', 'change', function (i) { dayById(i.dataset.dayFocus).focus = i.value.trim(); save(); });
+    U().on(body, '[data-day-dow]', 'change', function (i) {
+      var d = dayById(i.dataset.dayDow), v = i.value === '' ? null : +i.value;
+      if (v != null) p.days.forEach(function (o) { if (o !== d && o.dow === v) o.dow = null; }); // one workout per weekday
+      if (v == null) delete d.dow; else d.dow = v;
+      p.days.sort(function (a, b) { return (a.dow == null ? 9 : a.dow) - (b.dow == null ? 9 : b.dow); });
+      save(); render(el);
+    });
+    U().on(body, '[data-day-opt]', 'change', function (c) { dayById(c.dataset.dayOpt).optional = c.checked; save(); render(el); });
     U().on(body, '[data-day-del]', 'click', function (b) {
       if (p.days.length <= 1) { api().toast('צריך לפחות יום אחד', 'error'); return; }
       api().openConfirmModal('למחוק את יום האימון? (הסטים שכבר רשמת נשארים ביומן)', function () { p.days = p.days.filter(function (d) { return d.id !== b.dataset.dayDel; }); ui.editDay = null; save(); render(el); });
@@ -658,6 +676,32 @@
       { name: 'V3 · גב ורגליים', focus: 'גב עליון, רגליים', exercises: [ex('חתירה נמוכה', 'גב', 3, '8-12'), ex('פולי עליון', 'גב', 3, '10-12'), ex('לחיצת רגליים', 'רגליים', 3, '8-12', 'weight', 120), ex('כפיפת ברכיים', 'רגליים', 3, '10-12'), ex('תאומים', 'רגליים', 3, '12-15', 'weight', 60)] }]; } },
     { id: 'full', name: 'Full Body למתחילים', desc: '3 ימים בשבוע, כל הגוף בכל אימון. בסיס חזק ופשוט', days: function () { var d = function (n) { return { name: n, focus: 'כל הגוף', exercises: [ex('לחיצת חזה', 'חזה', 3, '8-12'), ex('פולי עליון', 'גב', 3, '8-12'), ex('לחיצת רגליים', 'רגליים', 3, '10-12', 'weight', 120), ex('לחיצת כתפיים', 'כתפיים', 2, '10-12'), ex('חתירה בכבל', 'גב', 2, '10-12'), ex('פלאנק (שניות)', 'בטן', 2, '30-45', 'bodyweight', 60)] }; }; return [d('Full A'), d('Full B'), d('Full C')]; } }
   ];
+  /* ---------- WEEKLY SPLIT: each workout belongs to a weekday (0 = Sunday) ---------- */
+  var DOW = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  function isWeekly(p) { return (p.days || []).some(function (d) { return d.dow != null; }); }
+  function weeklyIndex(p, dow) { for (var i = 0; i < p.days.length; i++) if (p.days[i].dow === dow) return i; return -1; }
+  function nextWeekly(p, fromDow) { for (var k = 1; k <= 7; k++) { var dw = (fromDow + k) % 7, i = weeklyIndex(p, dw); if (i >= 0) return { idx: i, dow: dw, inDays: k }; } return null; }
+  // Push/Pull/Legs, rest, Upper/Lower, rest. Friday's Lower is optional. Reuses the user's own exercises when a day with that name exists.
+  function pplulDays(cur) {
+    var have = function (re) { return ((cur && cur.days) || []).filter(function (d) { return re.test(d.name || ''); })[0]; };
+    var tpl = TPLS.filter(function (t) { return t.id === 'ppl'; })[0].days(), base = defaultPlan().days;
+    var pick = function (re, fallback, name, dow, optional) {
+      var src = have(re) || fallback;
+      return { name: name, focus: src.focus, dow: dow, optional: !!optional, exercises: JSON.parse(JSON.stringify(src.exercises)) };
+    };
+    return [
+      pick(/^push/i, tpl[0], 'Push', 0), pick(/^pull/i, tpl[1], 'Pull', 1), pick(/^legs/i, tpl[2], 'Legs', 2),
+      pick(/^upper/i, base[0], 'Upper', 4), pick(/^lower(?! 2)/i, base[1], 'Lower', 5, true)
+    ];
+  }
+  TPLS.unshift({ id: 'pplul', name: 'PPL + Upper/Lower (שבועי)', desc: 'א׳ Push · ב׳ Pull · ג׳ Legs · ד׳ מנוחה · ה׳ Upper · ו׳ Lower (לא חובה) · ש׳ מנוחה', days: function () { return pplulDays(FS().plan); }, goal: 4 });
+  function migrateWeekly() {
+    var f = FS(); if (f.weeklySplitV1) return;
+    var cur = plan();
+    f.planBackup = JSON.parse(JSON.stringify(cur));
+    f.plan = { days: pplulDays(cur).map(function (d) { d.id = uid(); d.exercises.forEach(function (x) { x.id = x.id || uid(); }); return d; }) };
+    f.weeklyGoal = 4; f.weeklySplitV1 = true; save();
+  }
   function openTemplates(el) {
     var f = FS();
     var m = U().openModal('<h3>📋 תבניות תוכנית</h3><p class="page-sub">החלפת תוכנית לא מוחקת שום אימון שרשמת. התוכנית הנוכחית נשמרת ואפשר לחזור אליה.</p>' +
@@ -672,7 +716,8 @@
       api().closeModal();
       api().openConfirmModal('להחליף את התוכנית ל"' + t.name + '"? האימונים שרשמת נשארים, ואפשר לחזור לתוכנית הנוכחית.', function () {
         f.planBackup = JSON.parse(JSON.stringify(f.plan));
-        f.plan = { days: t.days().map(function (d) { return { id: uid(), name: d.name, focus: d.focus, exercises: d.exercises }; }) };
+        f.plan = { days: t.days().map(function (d) { var o = { id: uid(), name: d.name, focus: d.focus, exercises: d.exercises }; if (d.dow != null) { o.dow = d.dow; o.optional = !!d.optional; } return o; }) };
+        if (t.goal) f.weeklyGoal = t.goal;
         f.splitIdx = 0; save(); api().toast('✓ התוכנית הוחלפה ל' + t.name, 'success'); render(el);
       }, { danger: false, confirmLabel: 'החלף תוכנית', title: 'החלפת תוכנית' });
     });
