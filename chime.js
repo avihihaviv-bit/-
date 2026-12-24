@@ -83,7 +83,7 @@
         '<div class="settings-row" style="border:none;"><div><div class="lbl">סוג צלצול</div></div><div class="ch-styles">' + Object.keys(STYLES).map(function (k) { return '<button class="ft-chip' + (p.style === k ? ' on' : '') + '" data-ch-style="' + k + '">' + STYLES[k].label + '</button>'; }).join('') + '</div></div>' +
         '<div class="settings-row" style="border:none;"><div><div class="lbl">עוצמה</div></div><input type="range" id="ch-vol" min="0.1" max="1" step="0.1" value="' + (p.volume || 0.6) + '" aria-label="עוצמת צלצול" style="width:140px;"></div>' +
         '<button class="btn btn-ghost btn-sm" id="ch-test">▶ נסה עכשיו</button>' +
-        '<p class="page-sub ch-note">עובד כשהאפליקציה פתוחה. אם הטלפון על שקט, ייתכן שתרגיש רק את הרטט.</p>' +
+        '<p class="page-sub ch-note">הצלצול הזה עובד רק כשהאפליקציה פתוחה מולך. כדי לקבל רטט גם כשאתה באפליקציה אחרת, השתמש ב"רטט גם כשהאפליקציה סגורה" למעלה.</p>' +
       '</div></div>';
   }
   function wire(el) {

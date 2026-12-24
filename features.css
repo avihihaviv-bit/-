@@ -1167,3 +1167,16 @@ button.nt-item:hover { border-color: var(--accent, #6c5ce7); }
 .bo-st-list li.done { opacity: .5; text-decoration: line-through; }
 .bo-st-list li.cur { font-weight: 800; color: var(--accent, #14b8a6); }
 .nt-meal.nt-next { border-color: color-mix(in srgb, var(--accent, #14b8a6) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #14b8a6) 35%, transparent); }
+
+/* ---- calendar alerts (inside the chime card) ---- */
+.cs-box { margin: 8px 0 14px; padding: 12px; border-radius: 14px; background: var(--surface-2, rgba(127,127,127,.08)); border: 1px solid color-mix(in srgb, var(--accent, #14b8a6) 35%, transparent); }
+.cs-box > .lbl { font-weight: 800; font-size: 16px; }
+.cs-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.cs-opts label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-soft, #666); font-weight: 600; }
+.cs-opts select { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text, inherit); font: inherit; font-size: 15px; }
+.cs-box #cs-go { width: 100%; justify-content: center; min-height: 44px; }
+.cs-status { margin: 8px 0 0; }
+.cs-status.warn { color: var(--warning, #b45309); font-weight: 600; }
+.cs-help { margin-top: 8px; font-size: 14px; }
+.cs-help summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.cs-help ol { margin: 4px 0 0; padding-inline-start: 20px; line-height: 1.6; }
