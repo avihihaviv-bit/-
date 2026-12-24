@@ -39,8 +39,10 @@
     m.classList.add('rt-sheet');
     var mode = 'view';
 
+    var root = document.getElementById('modal-root');
     function paint() {
       var cur = info(t), done = !!t.done;
+      root._autosave = null;
       if (mode === 'view') {
         m.innerHTML =
           '<div class="rt-head"><div class="rt-time num" dir="ltr">' + esc(t.time) + '</div><h3 class="rt-title">' + esc(t.title) + '</h3>' +
@@ -68,7 +70,10 @@
             '<textarea id="rt-text" rows="9" maxlength="4000" placeholder="למשל:&#10;- 3 סטים שכיבות סמיכה&#10;- 3 סטים בטן&#10;- 10 דקות מתיחות&#10;&#10;אפשר להדביק קישור: https://…">' + esc(text) + '</textarea></div>' +
           '<label class="rt-day"><input type="checkbox" id="rt-dayonly"' + ((cur && cur.scope === 'day') || (!cur && false) ? ' checked' : '') + '> <span>רק ליום הזה<br><span class="page-sub">אם לא מסומן, התיאור יופיע בכל הימים שבהם יש "' + esc(t.title) + '"</span></span></label>' +
           '<div class="modal-actions"><button class="btn btn-primary btn-block" id="rt-save">' + ic('check') + 'שמור</button>' + (cur ? '<button class="btn btn-danger" id="rt-del" aria-label="מחק תיאור">' + ic('trash') + '</button>' : '') + '<button class="btn btn-ghost" id="rt-cancel" aria-label="ביטול">' + ic('x') + '</button></div>';
-        var ta = m.querySelector('#rt-text'); setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 40);
+        var ta = m.querySelector('#rt-text'), startDay = m.querySelector('#rt-dayonly').checked;
+        // leaving while editing keeps what was typed
+        root._autosave = function () { if (ta.value.trim() !== String(text || '').trim() || m.querySelector('#rt-dayonly').checked !== startDay) m.querySelector('#rt-save').click(); return false; };
+        setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 40);
         m.querySelector('#rt-cancel').addEventListener('click', function () { mode = 'view'; paint(); });
         m.querySelector('#rt-save').addEventListener('click', function () {
           var v = ta.value.trim(), dayOnly2 = m.querySelector('#rt-dayonly').checked;

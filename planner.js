@@ -25,13 +25,20 @@
   function weekMap() { var st = S(); st.weekMap = st.weekMap && typeof st.weekMap === 'object' ? st.weekMap : {}; return st.weekMap; }
   function dateOf(offset) { var d = SC().todayDate(); d.setDate(d.getDate() + offset); return d; }
   function itemsFromTasks(list) { return list.slice().sort(function (a, b) { return a.time.localeCompare(b.time); }).map(function (t) { return { time: t.time, title: t.title, category: t.category }; }); }
-  function freshTasks(items) { return items.map(function (it) { return { id: api().uid(), time: it.time, title: it.title, category: it.category, done: false, notes: '', importance: null, optional: false }; }); }
+  // old = the day's current list: an activity that exists in both keeps its tick, id (no double XP) and notes
+  function freshTasks(items, old) {
+    old = (old || []).slice();
+    return items.map(function (it) {
+      var i = old.findIndex(function (o) { return o.title === it.title; }), prev = i >= 0 ? old.splice(i, 1)[0] : null;
+      return { id: prev ? prev.id : api().uid(), time: it.time, title: it.title, category: it.category, done: !!(prev && prev.done), completedAt: prev ? prev.completedAt || null : null, notes: prev ? prev.notes || '' : '', importance: prev ? prev.importance || null : null, optional: !!(prev && prev.optional) };
+    });
+  }
   function setTemplate(k, lbl, items) { var st = S(); st.customTemplates = st.customTemplates || {}; st.customTemplates[k] = { label: lbl, items: items.slice().sort(function (a, b) { return a.time.localeCompare(b.time); }) }; save(); }
   function applyToDate(d, k) {
     var st = S(), key = SC().dkey(d), t = tpls()[k]; if (!t) return;
     st.dayOverride[key] = k;
     var isToday = key === SC().dkey(SC().todayDate());
-    if (isToday || st.tasksByDate[key]) st.tasksByDate[key] = freshTasks(t.items);
+    if (isToday || st.tasksByDate[key]) st.tasksByDate[key] = freshTasks(t.items, st.tasksByDate[key]);
     save();
   }
   function todayKey() { return SC().keyForDate(SC().todayDate()); }
@@ -111,9 +118,11 @@
     m.querySelector('#pp-x').addEventListener('click', api().closeModal);
     var au = m.querySelector('#pp-auto'); if (au) au.addEventListener('click', function () { delete S().dayOverride[key]; if (S().tasksByDate[key]) delete S().tasksByDate[key]; save(); api().closeModal(); SC().render(); });
     U().on(m, '[data-pk]', 'click', function (b) {
+      // the type it already is: nothing to rebuild (rebuilding used to wipe the day's edits)
+      if (b.dataset.pk === cur && S().tasksByDate[key]) { api().closeModal(); api().toast('זה כבר סוג היום'); return; }
       var go = function () { applyToDate(d, b.dataset.pk); api().closeModal(); SC().render(); api().toast((offset === 0 ? 'היום' : 'יום ' + DAYS[d.getDay()]) + ': ' + label(b.dataset.pk), 'success'); };
       var todayChanged = offset === 0 && SC().todayTasks().some(function (t) { return t.done; });
-      if (todayChanged) { api().closeModal(); api().openConfirmModal('להחליף את הלוח של היום? סימוני "בוצע" של היום יתאפסו.', go, { danger: false, confirmLabel: 'החלף' }); } else go();
+      if (todayChanged) { api().closeModal(); api().openConfirmModal('להחליף את הלוח של היום? פעילויות שקיימות גם בסוג החדש ישמרו את סימון ה-✓, ושאר השינויים של היום יוחלפו.', go, { danger: false, confirmLabel: 'החלף' }); } else go();
     });
   }
 
@@ -179,6 +188,9 @@
       '<button class="btn btn-ghost btn-block" id="te-add">' + ic('plus') + 'הוסף פעילות</button>' +
       '<div class="modal-actions"><button class="btn btn-primary btn-block" id="te-ok">' + ic('check') + 'שמור</button><button class="btn btn-ghost" id="te-x" aria-label="ביטול">' + ic('x') + '</button></div>', { noFocus: true });
     var host = m.querySelector('#te-list');
+    // tapping outside / leaving saves instead of dropping the edits
+    document.getElementById('modal-root')._autosave = function () { if (!dirty) return false; m.querySelector('#te-ok').click(); return true; };
+    m.querySelector('#te-n').addEventListener('input', function () { dirty = true; });
     function paint(focusIdx) {
       host.innerHTML = items.length ? items.map(function (it, i) {
         return '<div class="pl-item" style="--cat:' + SC().catColor(it.category) + '"><input type="time" value="' + it.time + '" data-tt="' + i + '" aria-label="שעה"><input type="text" value="' + esc(it.title) + '" data-tn="' + i + '" maxlength="80" placeholder="מה עושים?" aria-label="פעילות">' +
@@ -212,7 +224,7 @@
       api().closeModal();
       var isTodayType = todayKey() === key;
       var done = function () { SC().render(); api().toast('✓ "' + name + '" נשמר', 'success'); if (after) after(); };
-      if (isTodayType) api().openConfirmModal('"' + name + '" הוא סוג היום של היום. להחיל את השינויים גם על הלוח של היום? (סימוני "בוצע" של היום יתאפסו)', function () { applyToDate(SC().todayDate(), key); done(); }, { onCancel: done, danger: false, confirmLabel: 'החל גם על היום', title: 'גם להיום?' });
+      if (isTodayType) api().openConfirmModal('"' + name + '" הוא סוג היום של היום. להחיל את השינויים גם על הלוח של היום? (סימוני ✓ של פעילויות קיימות יישמרו)', function () { applyToDate(SC().todayDate(), key); done(); }, { onCancel: done, danger: false, confirmLabel: 'החל גם על היום', title: 'גם להיום?' });
       else done();
     });
   }

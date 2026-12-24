@@ -36,7 +36,8 @@
     var root = document.getElementById('modal-root');
     var wrap = document.createElement('div');
     wrap.className = 'modal-backdrop' + (opts.sheet ? ' sheet-backdrop' : '');
-    wrap.addEventListener('click', function (e) { if (e.target === wrap) api.closeModal(); });
+    root._autosave = null;
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) (api.dismissModal || api.closeModal)(); });
     wrap.innerHTML = '<div class="modal' + (opts.wide ? ' fx-modal-wide' : '') + (opts.sheet ? ' more-sheet' : '') + '" role="dialog" aria-modal="true">' + html + '</div>';
     root.innerHTML = '';
     root.appendChild(wrap);
@@ -1873,7 +1874,7 @@
         var tag = (e.target && e.target.tagName) || '';
         var typing = /INPUT|TEXTAREA|SELECT/.test(tag) || (e.target && e.target.isContentEditable);
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'ך')) { e.preventDefault(); openSearch(); return; }
-        if (e.key === 'Escape' && document.querySelector('#modal-root .modal')) { api.closeModal(); return; }
+        if (e.key === 'Escape' && document.querySelector('#modal-root .modal')) { (api.dismissModal || api.closeModal)(); return; }
         if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === 'n' || e.key === 'N' || e.key === 'מ') { e.preventDefault(); openQuickAdd(); }
         if (e.key === '/') { e.preventDefault(); openSearch(); }

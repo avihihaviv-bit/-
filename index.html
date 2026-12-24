@@ -4617,13 +4617,21 @@
   }
 
   /* ================= modal ================= */
-  function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+  function closeModal() { var r = document.getElementById('modal-root'); r._autosave = null; r.innerHTML = ''; }
+  // leaving a window without pressing a button (tap outside, Esc, bottom bar): keep the user's changes
+  function dismissModal() {
+    var r = document.getElementById('modal-root'), f = r._autosave;
+    r._autosave = null;
+    if (f) { try { if (f() === true) return; } catch (e) { console.error('autosave', e); } }
+    closeModal();
+  }
 
   function openConfirmModal(message, onConfirm, opts) {
     opts = opts || {};
     var root = document.getElementById('modal-root');
     var wrap = document.createElement('div');
     wrap.className = 'modal-backdrop';
+    root._autosave = null;
     var cancel = function () { closeModal(); if (opts.onCancel) opts.onCancel(); };
     wrap.addEventListener('click', function (e) { if (e.target === wrap) cancel(); });
     wrap.innerHTML =
@@ -4645,7 +4653,7 @@
     var isEdit = !!(existing && existing.id);
     var wrap = document.createElement('div');
     wrap.className = 'modal-backdrop';
-    wrap.addEventListener('click', function (e) { if (e.target === wrap) closeModal(); });
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) dismissModal(); });
 
     var catOptions = Object.keys(CATS).map(function (k) {
       return '<option value="' + k + '"' + (existing && existing.category === k ? ' selected' : '') + '>' + CATS[k].label + '</option>';
@@ -4674,7 +4682,22 @@
       '</div>';
     root.innerHTML = '';
     root.appendChild(wrap);
-    document.getElementById('f-cancel').addEventListener('click', closeModal);
+    var FIELDS = ['f-title', 'f-time', 'f-cat', 'f-importance', 'f-notes'];
+    var readForm = function () { var v = {}; FIELDS.forEach(function (id) { v[id] = document.getElementById(id).value; }); v.opt = document.getElementById('f-optional').checked; return v; };
+    var initialSnap = JSON.stringify(readForm());
+    var changed = function () { return JSON.stringify(readForm()) !== initialSnap && !!document.getElementById('f-title').value.trim(); };
+    // leaving the window keeps the changes instead of silently dropping them
+    root._autosave = function () { if (!changed()) return false; document.getElementById('f-save').click(); return true; };
+    document.getElementById('f-cancel').addEventListener('click', function () {
+      if (!changed()) { closeModal(); return; }
+      var vals = readForm();
+      openConfirmModal('שינית את הפעילות. לשמור את השינויים?', function () {
+        openTaskModal(existing);
+        FIELDS.forEach(function (id) { document.getElementById(id).value = vals[id]; });
+        document.getElementById('f-optional').checked = vals.opt;
+        document.getElementById('f-save').click();
+      }, { danger: false, confirmLabel: 'שמור', title: 'לשמור?' });
+    });
     document.getElementById('f-title').focus();
     if (isEdit) document.getElementById('f-del').addEventListener('click', function () {
       var list = todayTasks();
@@ -5344,7 +5367,6 @@
           var xpBadge = (state.gam.settings.showXPOnTasks && !t.done) ? '<span class="t-xp-badge num" dir="ltr">+' + gamTaskXP(t, list) + '</span>' : '';
           return '<div class="t-item' + (t.done ? ' done' : '') + '" style="--cat:' + catColor(t.category) + '" data-id="' + t.id + '">' +
             '<div class="t-row' + (t.id === nowId ? ' now' : '') + (t.done ? ' done' : '') + '" data-open="' + t.id + '">' +
-              '<button class="drag-handle" data-drag="' + t.id + '" aria-label="גרור כדי לשנות שעה">' + icon('grip') + '</button>' +
               '<button class="t-check' + (t.done ? ' done' : '') + '" data-check="' + t.id + '" aria-label="סמן כבוצע"></button>' +
               '<span class="t-time num">' + t.time + '</span>' +
               '<span class="t-title">' + escapeAttr(t.title) + '</span>' +
@@ -5372,9 +5394,14 @@
         var k = dkey(todayDate());
         var tpl = allTemplates()[b.dataset.tpl];
         if (!tpl) return;
+        if (b.dataset.tpl === templateKeyForToday() && (state.tasksByDate[k] || []).length) { toast('זה כבר סוג היום של היום'); return; }
+        var old = (state.tasksByDate[k] || []).slice();
         state.dayOverride[k] = b.dataset.tpl;
         state.tasksByDate[k] = tpl.items.map(function (it) {
-          return { id: uid(), time: it.time, title: it.title, category: it.category, done: false, notes: '' };
+          // the same activity in the new day type keeps its tick (and its id, so no double XP)
+          var i = old.findIndex(function (o) { return o.title === it.title; });
+          var prev = i >= 0 ? old.splice(i, 1)[0] : null;
+          return { id: prev ? prev.id : uid(), time: it.time, title: it.title, category: it.category, done: !!(prev && prev.done), completedAt: prev ? prev.completedAt || null : null, notes: prev ? prev.notes || '' : '' };
         });
         saveState(); renderSchedule(); renderDashboard();
         toast('הלוח עודכן ל' + tpl.label);
@@ -5404,87 +5431,9 @@
         if (window.MaslulFeatures && window.MaslulFeatures.openActivity) window.MaslulFeatures.openActivity(t); else openTaskModal(t);
       });
     });
-    wireDragReorder(el.querySelector('#t-timeline'), list);
     // module additions (routine bar, "אני מאחר", planner) must survive the many direct re-renders
     var schHook = window.MaslulFeatures && window.MaslulFeatures.hooks.schedule;
     if (schHook) { try { schHook(el); } catch (err) { console.error('hook schedule', err); } }
-  }
-
-  function wireDragReorder(container, list) {
-    if (!container) return;
-    Array.prototype.forEach.call(container.querySelectorAll('.drag-handle'), function (handle) {
-      handle.addEventListener('click', function (e) { e.stopPropagation(); });
-      handle.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var row = handle.closest('.t-item');
-        var dragId = row.dataset.id;
-        row.classList.add('dragging');
-        var placeholder = document.createElement('div');
-        placeholder.className = 't-item drop-indicator';
-        row.after(placeholder);
-        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
-        var startY = e.clientY, moved = false; // a plain tap must never change the time
-
-        function itemsExcludingDragged() {
-          return Array.prototype.filter.call(container.querySelectorAll('.t-item'), function (it) {
-            return it !== row && it !== placeholder;
-          });
-        }
-        function onMove(ev) {
-          if (!moved && Math.abs(ev.clientY - startY) < 12) return;
-          moved = true;
-          var items = itemsExcludingDragged();
-          var placed = false;
-          for (var i = 0; i < items.length; i++) {
-            var rect = items[i].getBoundingClientRect();
-            if (ev.clientY < rect.top + rect.height / 2) {
-              items[i].before(placeholder);
-              placed = true;
-              break;
-            }
-          }
-          if (!placed) container.appendChild(placeholder);
-        }
-        function onUp(ev) {
-          document.removeEventListener('pointermove', onMove);
-          document.removeEventListener('pointerup', onUp);
-          try { handle.releasePointerCapture(ev.pointerId); } catch (err) {}
-          row.classList.remove('dragging');
-
-          var prevEl = placeholder.previousElementSibling;
-          var nextEl = placeholder.nextElementSibling;
-          // no real drag, or dropped back where it was: leave the time alone
-          if (!moved || prevEl === row || nextEl === row) { placeholder.remove(); renderSchedule(); return; }
-          var prevTask = prevEl && prevEl.dataset.id ? list.find(function (t) { return t.id === prevEl.dataset.id; }) : null;
-          var nextTask = nextEl && nextEl.dataset.id ? list.find(function (t) { return t.id === nextEl.dataset.id; }) : null;
-          placeholder.remove();
-
-          var dragTask = list.find(function (t) { return t.id === dragId; });
-          var newMin;
-          if (prevTask && nextTask) {
-            var a = timeToMin(prevTask.time), b = timeToMin(nextTask.time);
-            newMin = (b - a) >= 2 ? Math.round((a + b) / 2) : a + 1;
-          } else if (prevTask) {
-            newMin = timeToMin(prevTask.time) + 5;
-          } else if (nextTask) {
-            newMin = timeToMin(nextTask.time) - 5;
-          } else {
-            newMin = timeToMin(dragTask.time);
-          }
-          var newTime = minToTime(newMin);
-          if (newTime !== dragTask.time) {
-            dragTask.time = newTime;
-            saveState();
-            toast('הועבר לשעה ' + newTime);
-          }
-          renderSchedule();
-          renderDashboard();
-        }
-        document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', onUp);
-      });
-    });
   }
 
   /* ================= habits ================= */
@@ -7042,7 +6991,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var map = { t: 'schedule', f: 'focus', h: 'habits', g: 'fitness' };
     if (map[e.key]) { showPanel(map[e.key]); }
-    else if (e.key === 'Escape') { closeModal(); }
+    else if (e.key === 'Escape') { dismissModal(); }
   });
 
   /* ================= preferences: accent colour, avatar, collapsible sidebar ================= */
@@ -7091,7 +7040,7 @@
       } catch (e) { toast('השחזור נכשל: אין מקום באחסון', 'error'); return; }
       setTimeout(function () { location.reload(); }, 600);
     },
-    icon: icon, toast: toast, escapeAttr: escapeAttr, closeModal: closeModal, openConfirmModal: openConfirmModal,
+    icon: icon, toast: toast, escapeAttr: escapeAttr, closeModal: closeModal, dismissModal: dismissModal, openConfirmModal: openConfirmModal,
     showPanel: showPanel, activePanel: function () { return activePanel; },
     rerender: function () { renderPanelContent(activePanel); },
     navItems: function () { return NAV_ITEMS.slice(); },
