@@ -89,6 +89,7 @@
     var t = dayTotals(k), tg = targets();
     var pctMeals = t.meals ? Math.round(t.mealsDone / t.meals * 100) : 0;
     var workedOut = (S().workoutLog || []).some(function (e) { return (e.date || '') === k; }) || ((S().fitness && S().fitness.active) ? true : false);
+    var nextMeal = -1; day.meals.some(function (m, i) { if (!isSnack(m) && !l.eaten[i]) { nextMeal = i; return true; } return false; });
     var glasses = '';
     for (var g = 0; g < tg.water; g++) glasses += '<button class="nt-glass' + (g < t.water ? ' on' : '') + '" data-glass="' + (g + 1) + '" aria-label="' + (g + 1) + ' כוסות">💧</button>';
     body.innerHTML =
@@ -104,16 +105,18 @@
         '<div class="nt-meals">' + day.meals.map(function (m, i) {
           var est = estMeals([m]), on = !!l.eaten[i];
           if (isSnack(m) && !ui.snacks) return '';
-          return '<div class="nt-meal' + (on ? ' on' : '') + (isSnack(m) ? ' nt-snack' : '') + '"><button class="nt-check" data-meal="' + i + '" aria-pressed="' + on + '" aria-label="' + (on ? 'בטל סימון' : 'סמן שאכלתי') + ' ' + esc(m.name) + '">' + (on ? ic('check') : '') + '</button>' +
-            '<div class="nt-meal-body"><div class="nt-meal-h"><b>' + esc(m.name) + '</b><span class="page-sub">~' + est.protein + ' ג׳ חלבון · ~' + est.kcal + ' קל׳</span></div>' +
+          var isNext = i === nextMeal;
+          return '<div class="nt-meal' + (on ? ' on' : '') + (isSnack(m) ? ' nt-snack' : '') + (isNext ? ' nt-next' : '') + '"><button class="nt-check" data-meal="' + i + '" aria-pressed="' + on + '" aria-label="' + (on ? 'בטל סימון' : 'סמן שאכלתי') + ' ' + esc(m.name) + '">' + (on ? ic('check') : '') + '</button>' +
+            '<div class="nt-meal-body"><div class="nt-meal-h"><b>' + esc(m.name) + (isNext ? ' <span class="fx-chip fx-chip-accent">הבאה</span>' : '') + '</b><span class="page-sub">~' + est.protein + ' ג׳ חלבון · ~' + est.kcal + ' קל׳</span></div>' +
             '<div class="nt-items">' + m.items.map(function (it, ii) { var e = estFood(it); return '<button class="nt-item' + (e && e.mine ? ' mine' : '') + '" data-food="' + i + '|' + ii + '" title="לחץ כדי לדייק חלבון וקלוריות">' + esc(it) + '</button>'; }).join('') + '</div></div></div>';
         }).join('') + '</div>' + snackToggle(day) + '</div>' +
-      '<div class="card fx-card-gap"><div class="fx-row-between"><h3>💧 מים</h3><div class="fx-counter"><button class="wl-step-btn" id="nt-w-m" aria-label="פחות">−</button><span class="num">' + t.water + '</span><button class="wl-step-btn" id="nt-w-p" aria-label="עוד כוס">+</button></div></div>' +
+      '<div class="card fx-card-gap"><div class="fx-row-between"><h3>💧 מים</h3><div class="fx-counter"><button class="wl-step-btn" id="nt-w-m" aria-label="פחות">−</button><span class="num">' + t.water + '</span><button class="wl-step-btn" id="nt-w-p" aria-label="עוד כוס">+</button><button class="btn btn-ghost btn-sm" id="nt-w-b" title="בקבוק חצי ליטר = 2 כוסות">🍶 +½ ל׳</button></div></div>' +
         '<div class="nt-glasses">' + glasses + '</div><p class="page-sub" style="margin:6px 0 0;">יעד: ' + tg.water + ' כוסות (' + (tg.water * 250 / 1000) + ' ליטר)' + (tg.weight ? ' לפי המשקל שלך' : '') + '. ביום אימון קצת יותר.</p></div>' +
       '<div class="card fx-card-gap"><h3>אכלתי עוד משהו</h3>' +
         '<div class="nt-extra-row"><input type="text" class="ft-name-in" id="nt-x" maxlength="60" placeholder="מה? (למשל: 2 ביצים, טוסט, פיצה)"><button class="btn btn-primary btn-sm" id="nt-x-add">' + ic('plus') + 'הוסף</button></div>' +
         '<div class="nt-x-nums"><label>חלבון <input type="number" id="nt-xp" min="0" max="300" step="0.5" inputmode="decimal" placeholder="אוטו׳"> ג׳</label><label>קלוריות <input type="number" id="nt-xk" min="0" max="5000" step="5" inputmode="numeric" placeholder="אוטו׳"></label></div>' +
         '<div class="page-sub" id="nt-x-hint" style="min-height:18px;margin-top:4px;"></div>' +
+        quickFoodsHtml(k) +
         (l.extras.length ? '<div class="fx-task-list">' + l.extras.map(function (x, i) { return '<div class="fx-day-row"><button class="nt-x-name" data-x-edit="' + i + '" title="ערוך ערכים">' + esc(x.text) + '</button><span class="page-sub">' + (x.p || x.k ? (x.p ? x.p + ' ג׳ חלבון' : '') + (x.p && x.k ? ' · ' : '') + (x.k ? x.k + ' קל׳' : '') : 'בלי ערכים · לחץ להוסיף') + '</span><button class="fx-mini" data-x-del="' + i + '" aria-label="מחק">' + ic('x') + '</button></div>'; }).join('') + '</div>' : '') + '</div>' +
       '<p class="page-sub nt-disclaimer">הערכות החלבון והקלוריות גסות ומבוססות על גדלי מנות טיפוסיים, כדי לתת כיוון ולא לספור. בגיל צעיר ועם 4 אימונים בשבוע, אם אתה רעב, לאכול עוד זה בסדר.</p>';
 
@@ -130,6 +133,7 @@
     });
     var setWater = function (v) { N().water[k] = Math.max(0, Math.min(30, v)); save(); if (N().water[k] >= targets().water) { api().grantXPOnce('water:' + k, 10, 'nutrition', {}); api().flushXP(null); } render(el); };
     body.querySelector('#nt-w-p').addEventListener('click', function () { setWater((N().water[k] || 0) + 1); });
+    body.querySelector('#nt-w-b').addEventListener('click', function () { setWater((N().water[k] || 0) + 2); });
     body.querySelector('#nt-w-m').addEventListener('click', function () { setWater((N().water[k] || 0) - 1); });
     U().on(body, '[data-glass]', 'click', function (b) { var v = +b.dataset.glass; setWater((N().water[k] || 0) === v ? v - 1 : v); });
     var xi = body.querySelector('#nt-x'), hint = body.querySelector('#nt-x-hint');
@@ -146,6 +150,8 @@
     body.querySelector('#nt-x-add').addEventListener('click', addX);
     xi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addX(); } });
     U().on(body, '[data-x-del]', 'click', function (b) { dayLog(k).extras.splice(+b.dataset.xDel, 1); save(); render(el); });
+    U().on(body, '[data-qf]', 'click', function (b) { var f = myFoods()[b.dataset.qf]; if (!f) return; dayLog(k).extras.push({ text: f.name || b.dataset.qf, p: +f.p || 0, k: +f.k || 0, at: Date.now() }); save(); api().toast('נוסף: ' + (f.name || b.dataset.qf), 'success'); render(el); });
+    var ly = body.querySelector('#nt-like-y'); if (ly) ly.addEventListener('click', function () { var y = peekLog(C.addDays(k, -1)); (y.extras || []).forEach(function (x) { dayLog(k).extras.push({ text: x.text, p: x.p, k: x.k, at: Date.now() }); }); save(); api().toast('נוספו ' + y.extras.length + ' דברים מאתמול', 'success'); render(el); });
     U().on(body, '[data-x-edit]', 'click', function (b) { openFoodEditor({ extra: dayLog(k).extras[+b.dataset.xEdit] }, el); });
   }
 
@@ -155,6 +161,12 @@
   }
   function wireSnackToggle(body, el) { U().on(body, '[data-snacks]', 'click', function () { ui.snacks = !ui.snacks; render(el); }); }
 
+  function quickFoodsHtml(k) {
+    var f = myFoods(), keys = Object.keys(f).slice(0, 8), y = peekLog(C.addDays(k, -1)), hasY = y && y.extras && y.extras.length;
+    if (!keys.length && !hasY) return '';
+    return '<div class="bo-chips" style="margin-bottom:8px;">' + keys.map(function (x) { return '<button class="fx-mini bo-chip" data-qf="' + esc(x) + '">+ ' + esc(f[x].name || x) + ' <small>' + (+f[x].p || 0) + 'ג׳</small></button>'; }).join('') +
+      (hasY ? '<button class="fx-mini bo-chip" id="nt-like-y">↺ כמו אתמול (' + y.extras.length + ')</button>' : '') + '</div>';
+  }
   function myFoodsCard() {
     var f = myFoods(), keys = Object.keys(f).sort();
     return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🥄 המאכלים שלי</h3><button class="btn btn-ghost btn-sm" id="nt-mf-add">' + ic('plus') + 'מאכל</button></div>' +
@@ -276,7 +288,7 @@
       myFoodsCard() +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🛒 רשימת קניות לשבוע</h3><span class="page-sub">' + have + '/' + list.length + ' יש בבית</span></div><p class="page-sub">מחושב מהתוכנית השבועית (' + (Array.isArray(n.plan) && n.plan.length ? 'כולל השינויים שלך' : 'התוכנית המקורית') + '). סמן מה כבר יש.</p>' +
         list.map(function (x) { return '<label class="fx-pick"><input type="checkbox" data-shop="' + x.key + '"' + (sh[x.key] ? ' checked' : '') + '><span' + (sh[x.key] ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(x.label) + '</span><span class="fx-chip">' + x.qty + ' ' + esc(x.unit) + '</span></label>'; }).join('') +
-        '<div class="fx-btn-row"><button class="btn btn-ghost btn-sm" id="nt-shop-clear">' + ic('reset') + 'נקה סימונים</button><button class="btn btn-ghost btn-sm" id="nt-shop-copy">' + ic('copy') + 'העתק רשימה</button></div></div>' +
+        '<div class="fx-btn-row"><button class="btn btn-ghost btn-sm" id="nt-shop-clear">' + ic('reset') + 'נקה סימונים</button><button class="btn btn-ghost btn-sm" id="nt-shop-copy">' + ic('copy') + 'העתק רשימה</button><button class="btn btn-ghost btn-sm" id="nt-shop-share">📤 שתף</button></div></div>' +
       '<a href="https://avihihaviv-bit.github.io/cals-app/" target="_blank" rel="noopener" class="card card-tight app-link-card fx-card-gap"><span class="app-link-ic">' + ic('bowl') + '</span><div class="app-link-info"><div class="app-link-title">אפליקציית מעקב קלוריות</div><div class="page-sub">למעקב מדויק, נפתח בכרטיסייה חדשה</div></div><span class="btn btn-ghost btn-sm" style="pointer-events:none;flex-shrink:0;">פתיחה ↗</span></a>';
     var setG = function (key, inp, min, max) { inp.addEventListener('change', function () { var v = Math.round(+inp.value || 0); if (v < min || v > max) { api().toast('ערך לא סביר', 'error'); render(el); return; } n[key] = v; save(); api().toast('היעד עודכן', 'success'); render(el); }); };
     setG('proteinGoal', body.querySelector('#nt-pg'), 30, 300);
@@ -287,6 +299,11 @@
     var mfa = body.querySelector('#nt-mf-add'); if (mfa) mfa.addEventListener('click', function () { openFoodEditor({ food: '' }, el); });
     U().on(body, '[data-shop]', 'change', function (c) { n.shopping[c.dataset.shop] = c.checked; if (!c.checked) delete n.shopping[c.dataset.shop]; save(); render(el); });
     body.querySelector('#nt-shop-clear').addEventListener('click', function () { n.shopping = {}; save(); render(el); });
+    body.querySelector('#nt-shop-share').addEventListener('click', function () {
+      var txt = '🛒 רשימת קניות\n' + list.filter(function (x) { return !sh[x.key]; }).map(function (x) { return '• ' + x.label + ': ' + x.qty + ' ' + x.unit; }).join('\n');
+      if (navigator.share) { navigator.share({ title: 'רשימת קניות', text: txt }).catch(function () {}); }
+      else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    });
     body.querySelector('#nt-shop-copy').addEventListener('click', function () {
       var txt = 'רשימת קניות - מסלול\n' + list.filter(function (x) { return !sh[x.key]; }).map(function (x) { return '• ' + x.label + ': ' + x.qty + ' ' + x.unit; }).join('\n');
       var done = function () { api().toast('הרשימה הועתקה', 'success'); };
@@ -308,5 +325,5 @@
     }
   };
   F.modules.push({ id: 'nutrition', label: 'תזונה', icon: 'bowl', group: 'body', render: render, override: true });
-  F.nutrition = { dayTotals: dayTotals, targets: targets };
+  F.nutrition = { dayTotals: dayTotals, totals: dayTotals, targets: targets, addExtra: function (text, p, k) { dayLog(tk()).extras.push({ text: text, p: p, k: k, at: Date.now() }); save(); } };
 })();

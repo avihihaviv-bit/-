@@ -1112,6 +1112,7 @@
 <script src="ux.js"></script>
 <script src="speechlab.js"></script>
 <script src="chime.js"></script>
+<script src="boost.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1308,7 +1309,13 @@
   };
   var WORKOUT_WEEKDAYS = [0, 1, 3, 4]; // Sun, Mon, Wed, Thu
   function isNoTefillinDay(date) { return date.getDay() === 6 || !!NO_TEFILLIN_DATES[dkey(date)]; }
-  function isWorkoutDay(date) { return WORKOUT_WEEKDAYS.indexOf(date.getDay()) >= 0; }
+  // training days follow the fitness plan's weekdays (mandatory ones); the old fixed days are only a fallback
+  function workoutWeekdays() {
+    var days = state.fitness && state.fitness.plan && state.fitness.plan.days;
+    if (Array.isArray(days) && days.some(function (d) { return d.dow != null; })) return days.filter(function (d) { return d.dow != null && !d.optional; }).map(function (d) { return d.dow; });
+    return WORKOUT_WEEKDAYS;
+  }
+  function isWorkoutDay(date) { return workoutWeekdays().indexOf(date.getDay()) >= 0; }
   function isHabitExemptDay(habitId, date) {
     if (habitId === 'code') return isNoTefillinDay(date);
     if (habitId === 'train') return !isWorkoutDay(date);
@@ -5178,7 +5185,7 @@
     document.getElementById('session-summary-btn').addEventListener('click', function () { openSessionSummaryModal(); });
     var wrAckBtn = document.getElementById('weekly-reminder-ack');
     if (wrAckBtn) wrAckBtn.addEventListener('click', function () { state.weeklyReminder.ackWeekKey = isoWeekKey(todayDate()); saveState(); renderDashboard(); });
-    var gcOpenBtn = document.getElementById('gc-open-progress');
+    var gcOpenBtn = el.querySelector('.gc-more-btn');
     if (gcOpenBtn) gcOpenBtn.addEventListener('click', function () { showPanel('progress'); });
     gamAnimateFillBars(el);
     gamAnimateDailyScore(el);
@@ -5478,7 +5485,7 @@
       '<div class="habit-body"><div class="habit-name">' + h.name + '</div><div class="habit-streak">' + icon('flame', 'icon') + '<span class="num">' + streak + '</span> ימים ברצף</div>' +
       (note ? '<div class="habit-exempt-note">' + escapeAttr(note) + '</div>' : '') +
       '</div>' +
-      '<button class="habit-toggle' + (done ? ' done' : '') + '" data-habit-toggle="' + h.id + '">' + (done ? icon('check') : '') + '</button>' +
+      '<button class="habit-toggle' + (done ? ' done' : '') + '" data-habit-toggle="' + h.id + '" aria-pressed="' + done + '" aria-label="' + escapeAttr((done ? 'בטל סימון: ' : 'סמן: ') + h.name).replace(/"/g, '&quot;') + '">' + (done ? icon('check') : '') + '</button>' +
     '</div>';
   }
   function weekStripHtml() {
@@ -5527,7 +5534,7 @@
     el.innerHTML = '<div class="page-head"><div><h2 class="page-title">הרגלים</h2><p class="page-sub">סימון יומי ורצף ימים</p></div></div>' +
       '<div class="card" style="margin-bottom:16px;">' +
         '<h3 style="margin-bottom:4px;">השבוע</h3>' +
-        '<p class="page-sub" style="margin-bottom:10px;">🏋️ יום אימון מתוכנן (א׳, ב׳, ד׳, ה׳) · 🚫🙏 שבת או חג - לא מניחים תפילין</p>' +
+        '<p class="page-sub" style="margin-bottom:10px;">🏋️ יום אימון מתוכנן (' + workoutWeekdays().slice().sort().map(function (d) { return 'אבגדהוש'[d] + '׳'; }).join(', ') + ') · 🚫🙏 שבת או חג - לא מניחים תפילין</p>' +
         weekStripHtml() +
       '</div>' +
       '<div class="grid-3">' + HABITS.map(habitMiniHtml).join('') + '</div>' +

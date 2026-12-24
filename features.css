@@ -1127,3 +1127,43 @@ button.nt-item:hover { border-color: var(--accent, #6c5ce7); }
 .nt-x-nums label { display: flex; align-items: center; gap: 6px; }
 .nt-x-nums input { width: 76px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; }
 .nt-x-name { flex: 1; text-align: start; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* ---- boost pack ---- */
+.bo-big { font-size: 20px; font-weight: 800; margin: 2px 0; }
+.bo-row { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; font-size: 14.5px; }
+.bo-qn { width: 100%; box-sizing: border-box; resize: vertical; min-height: 72px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; line-height: 1.5; }
+.bo-word { font-size: 30px; font-weight: 800; margin: 2px 0; }
+.bo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bo-chip { min-height: 34px; }
+.bo-chip small { opacity: .7; margin-inline-start: 2px; }
+.bo-breath { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0; }
+.bo-ball { width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--accent, #14b8a6) 55%, #fff), var(--accent, #14b8a6)); transform: scale(.6); transition: transform 4s ease-in-out; box-shadow: 0 10px 40px color-mix(in srgb, var(--accent, #14b8a6) 35%, transparent); }
+.bo-phase { font-size: 20px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .bo-ball { transition: none; } }
+.bo-bd-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bo-bd-add .ms-input { flex: 1 1 120px; min-width: 0; }
+.bo-backup { border-color: color-mix(in srgb, var(--warning, #f59e0b) 60%, transparent); }
+.bo-cold-btn { min-width: 96px; }
+.bo-cold-n { font-size: 54px; font-weight: 900; text-align: center; margin-top: 8px; }
+.bo-bed-w { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.bo-bed-w input { min-height: 40px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; }
+.bo-bed-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.bo-bed-o { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); text-align: center; }
+.bo-bed-o b { font-size: 22px; }
+.bo-bed-o.best { outline: 2px solid var(--accent, #14b8a6); outline-offset: -2px; }
+.bo-hiit-cfg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.bo-hiit-cfg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.bo-hiit-cfg input { min-height: 40px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; width: 100%; box-sizing: border-box; }
+.bo-hiit { text-align: center; padding: 16px; margin-top: 10px; border-radius: 16px; background: var(--surface-2, rgba(127,127,127,.08)); transition: background .3s; }
+.bo-hiit.work { background: color-mix(in srgb, var(--danger, #ef4444) 18%, transparent); }
+.bo-hiit.rest { background: color-mix(in srgb, var(--success, #10b981) 18%, transparent); }
+.bo-hiit-ph { font-size: 18px; font-weight: 700; }
+.bo-hiit-t { font-size: 56px; font-weight: 900; line-height: 1.1; }
+.bo-reps { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 200px; height: 200px; margin: 12px auto; border-radius: 50%; border: 0; background: var(--accent, #14b8a6); color: #fff; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; user-select: none; }
+.bo-reps:active { transform: scale(.96); }
+.bo-reps .num { font-size: 72px; font-weight: 900; line-height: 1; }
+.bo-st-list { margin: 8px 0; padding-inline-start: 22px; max-height: 190px; overflow: auto; }
+.bo-st-list li { padding: 3px 0; }
+.bo-st-list li.done { opacity: .5; text-decoration: line-through; }
+.bo-st-list li.cur { font-weight: 800; color: var(--accent, #14b8a6); }
+.nt-meal.nt-next { border-color: color-mix(in srgb, var(--accent, #14b8a6) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #14b8a6) 35%, transparent); }

@@ -489,5 +489,5 @@
   }
   // stop the mic if the user leaves the page mid-recording
   document.addEventListener('visibilitychange', function () { if (document.hidden && ui.recording) { mic.onDone = null; stopRec(); } });
-  F.speechLab = { mount: mount, ui: ui };
+  F.speechLab = { mount: mount, ui: ui, lab: Lab };
 })(typeof window !== 'undefined' ? window : this);

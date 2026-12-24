@@ -62,6 +62,24 @@
   var mr = document.getElementById('modal-root');
   if (mr && window.MutationObserver) new MutationObserver(function () { var sh = mr.querySelector('.more-sheet'); if (sh) enhanceSheet(sh); }).observe(mr, { childList: true, subtree: true });
 
+  /* ---- accessibility: give every form field a name. Many forms use <label>X</label><input> side by side
+     without "for"; screen readers (and voice control) then can't tell what the field is. ---- */
+  function nameFields(root) {
+    (root || document).querySelectorAll('input:not([type=hidden]):not([aria-label]), select:not([aria-label]), textarea:not([aria-label])').forEach(function (f) {
+      if (f.id && document.querySelector('label[for="' + f.id + '"]')) return;
+      if (f.closest('label')) return;
+      var box = f.closest('.field, .xpval-field, .settings-row, .ft-field, .fx-field, .form-row'), txt = '';
+      if (box) { var l = box.querySelector('label, .lbl'); if (l && !l.contains(f)) txt = l.textContent; }
+      if (!txt && f.placeholder) txt = f.placeholder;
+      if (!txt && f.previousElementSibling && /^(LABEL|SPAN|B|STRONG)$/.test(f.previousElementSibling.tagName)) txt = f.previousElementSibling.textContent;
+      txt = (txt || '').replace(/\s+/g, ' ').trim();
+      if (txt) f.setAttribute('aria-label', txt.slice(0, 80));
+    });
+  }
+  var nfT = null;
+  if (window.MutationObserver) new MutationObserver(function () { clearTimeout(nfT); nfT = setTimeout(function () { nameFields(document); }, 120); }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(function () { nameFields(document); }, 500);
+
   /* ---- back to top on long pages (phones) ---- */
   var topBtn = document.createElement('button');
   topBtn.className = 'ux-top'; topBtn.type = 'button'; topBtn.setAttribute('aria-label', 'חזרה למעלה'); topBtn.textContent = '↑ למעלה';

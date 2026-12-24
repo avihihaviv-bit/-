@@ -148,6 +148,7 @@
     if (f.active) return renderActive(body, el);
     var weekly = isWeekly(p), dowNow = C.parseKey(tk()).getDay();
     var autoIdx = weekly ? weeklyIndex(p, dowNow) : C.nextSplitIndex(f.sessions, p.days);
+    if (ui.pickDate !== tk()) { ui.pickDay = null; ui.pickDate = tk(); } // a manual pick is for today only
     var idx = ui.pickDay != null ? ui.pickDay : autoIdx;
     var rest = idx < 0, day = rest ? null : (p.days[idx] || p.days[0]);
     var nx = weekly ? nextWeekly(p, dowNow) : null;
@@ -156,8 +157,10 @@
     var strip = '';
     for (var i = 0; i < 7; i++) { var k = C.addDays(w.ws, i), pd = weekly ? p.days[weeklyIndex(p, C.parseKey(k).getDay())] : null; strip += '<div class="fx-wk-cell' + (w.days[k] ? ' great' : '') + (k === tk() ? ' today' : '') + (k > tk() ? ' fut' : '') + '"><span>' + U().HE_DAYS_SHORT[i] + '</span><b>' + (w.days[k] ? '💪' : '·') + '</b>' + (weekly ? '<small class="ft-wk-plan' + (pd && pd.optional ? ' opt' : '') + '">' + (pd ? esc(pd.name) : 'מנוחה') + '</small>' : '') + '</div>'; }
     body.innerHTML =
-      (rest ? '<div class="ft-hero card ft-rest"><div class="ft-hero-top"><div><div class="page-sub">היום</div><div class="ft-hero-name">😴 יום מנוחה</div><div class="page-sub">השרירים גדלים בזמן המנוחה.' + (nx ? ' האימון הבא: <b>' + esc(p.days[nx.idx].name) + '</b> ' + (nx.inDays === 1 ? 'מחר' : 'ביום ' + DOW[nx.dow]) + '.' : '') + '</div></div></div>' +
-        '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini" data-pick="' + i + '">' + esc(chipName(d)) + '</button>'; }).join('') + '</div><p class="page-sub" style="margin:8px 0 0;">רוצה בכל זאת להתאמן? בחר אימון.</p></div>' :
+      (rest ? '<div class="ft-hero card ft-restday"><div class="ft-hero-top"><div><div class="page-sub">היום</div><div class="ft-hero-name">😴 יום מנוחה</div><div class="page-sub">השרירים גדלים בזמן המנוחה.' + (nx ? ' האימון הבא: <b>' + esc(p.days[nx.idx].name) + '</b> ' + (nx.inDays === 1 ? 'מחר' : 'ביום ' + DOW[nx.dow]) + '.' : '') + '</div></div></div>' +
+        '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini" data-pick="' + i + '">' + esc(chipName(d)) + '</button>'; }).join('') + '</div><p class="page-sub" style="margin:8px 0 0;">רוצה בכל זאת להתאמן? בחר אימון.</p>' +
+        (function () { var mw = F.boost && F.boost.missedThisWeek(); return mw ? '<div class="fx-insight fx-insight-time" style="margin-top:10px;">פספסת השבוע את <b>' + esc(mw.name) + '</b>. היום מנוחה, אז אפשר להשלים אותו.<div style="margin-top:8px;"><button class="btn btn-primary btn-sm" id="ft-missed" data-idx="' + p.days.indexOf(mw) + '">השלם עכשיו</button></div></div>' : ''; })() +
+        (F.boost ? '<button class="btn btn-ghost btn-sm" id="ft-rest-stretch" style="margin-top:10px;">🧘 10 דקות מתיחות להתאוששות</button>' : '') + '</div>' :
       '<div class="ft-hero card"><div class="ft-hero-top"><div><div class="page-sub">' + (weekly && ui.pickDay == null ? 'האימון של היום' : 'האימון הבא בתוכנית') + '</div><div class="ft-hero-name">' + esc(day.name) + (day.optional ? ' <span class="fx-chip">לא חובה</span>' : '') + '</div><div class="page-sub">' + esc(day.focus || '') + ' · ' + day.exercises.length + ' תרגילים · כ-' + estMinutes(day) + ' דק׳</div></div>' +
         '<button class="btn btn-primary ft-start" id="ft-start">' + ic('play') + 'התחל אימון</button></div>' +
         '<div class="ft-daypick">' + p.days.map(function (d, i) { return '<button class="fx-mini' + (i === idx ? ' fx-mini-on' : '') + '" data-pick="' + i + '">' + esc(chipName(d)) + '</button>'; }).join('') + '</div>' +
@@ -170,7 +173,9 @@
       bodyweightQuickHtml() +
       '<div class="ft-tip page-sub">💡 העיקרון החשוב: <b>עומס מתקדם</b>. כשכל הסטים מגיעים לקצה העליון של טווח החזרות, מעלים משקל. האפליקציה מציעה לך את זה אוטומטית.</div>';
     U().on(body, '[data-pick]', 'click', function (b) { ui.pickDay = +b.dataset.pick; render(el); });
-    var stb = body.querySelector('#ft-start'); if (stb) stb.addEventListener('click', function () {
+    var rs1 = body.querySelector('#ft-rest-stretch'); if (rs1) rs1.addEventListener('click', function () { F.boost && F.boost.openStretch(); });
+    var mw = body.querySelector('#ft-missed'); if (mw) mw.addEventListener('click', function () { ui.pickDay = +mw.dataset.idx; render(el); });
+        var stb = body.querySelector('#ft-start'); if (stb) stb.addEventListener('click', function () {
       f.active = { id: 'ses_' + uid(), dayId: day.id, startedAt: Date.now(), extra: [] }; ui.tab = 'today';
       ui.pickDay = null; save(); render(el); window.scrollTo(0, 0);
     });
@@ -647,7 +652,8 @@
     var pp = C.platesPerSide(t.target, t.bar), oneRm = C.e1rm(t.w, t.r), wu = C.warmupSets(t.work, t.bar);
     var bars = pp.plates.map(function (p) { return '<i class="ft-plate" style="background:' + PLATE_COL[p] + ';height:' + (40 + p * 2.4) + 'px" title="' + p + '">' + p + '</i>'; }).join('');
     body.innerHTML =
-      '<div class="card"><h3>🏋️ מחשבון פלטות</h3><p class="page-sub">כמה פלטות לשים בכל צד של המוט.</p>' +
+      '<div class="card"><h3>⚡ כלים לאימון</h3><div class="fx-btn-row"><button class="btn btn-primary btn-sm" id="tl-hiit">⏱ טיימר אינטרוולים</button><button class="btn btn-ghost btn-sm" id="tl-reps">🔢 מונה חזרות</button><button class="btn btn-ghost btn-sm" id="tl-stretch">🧘 מתיחות</button></div></div>' +
+      '<div class="card fx-card-gap"><h3>🏋️ מחשבון פלטות</h3><p class="page-sub">כמה פלטות לשים בכל צד של המוט.</p>' +
         '<div class="ft-tools-row"><label>משקל כולל (ק״ג)<input type="number" inputmode="decimal" step="2.5" min="0" max="400" id="tl-target" value="' + t.target + '"></label><label>מוט<select id="tl-bar">' + [[20, 'אולימפי 20'], [15, '15'], [10, 'קצר 10'], [0, 'בלי מוט']].map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === t.bar ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></label></div>' +
         (t.target <= t.bar ? '<p class="page-sub">' + (t.target === t.bar ? 'רק המוט, בלי פלטות.' : 'המשקל קטן מהמוט.') + '</p>' :
           '<div class="ft-bar-vis" dir="ltr"><span class="ft-sleeve"></span>' + bars + '<span class="ft-collar"></span></div><div class="ft-plates-txt">בכל צד: <b>' + (pp.plates.length ? pp.plates.join(' + ') + ' ק״ג' : '—') + '</b>' + (pp.left ? ' <span class="ad-warn">(חסר ' + pp.left + ' ק״ג בכל צד, אין פלטה כזו)</span>' : '') + '</div>') + '</div>' +
@@ -660,6 +666,7 @@
         (wu.length ? '<div class="ft-wu">' + wu.map(function (s, i) { return '<div><span class="num">' + (i + 1) + '</span><b class="num">' + s.kg + ' ק״ג × ' + s.reps + '</b></div>'; }).join('') + '<div class="work"><span>💪</span><b class="num">' + t.work + ' ק״ג · סטי עבודה</b></div></div>' : '<p class="page-sub">משקל העבודה צריך להיות גבוה מהמוט.</p>') + '</div>';
     var rerender = U().debounce(function () { renderTools(body); var a = document.activeElement; }, 450);
     var bind = function (id, key, parse) { var e = body.querySelector('#' + id); e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', function () { var v = parse(e.value); if (!isNaN(v)) { t[key] = v; if (e.tagName === 'SELECT') renderTools(body); else rerender(); } }); };
+    [['tl-hiit', 'openInterval'], ['tl-reps', 'openReps'], ['tl-stretch', 'openStretch']].forEach(function (q) { var b = body.querySelector('#' + q[0]); if (b) b.addEventListener('click', function () { if (F.boost) F.boost[q[1]](); }); });
     bind('tl-target', 'target', parseFloat); bind('tl-bar', 'bar', parseFloat); bind('tl-w', 'w', parseFloat); bind('tl-r', 'r', function (v) { return Math.max(1, parseInt(v, 10)); }); bind('tl-work', 'work', parseFloat);
   }
 
