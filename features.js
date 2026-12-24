@@ -1913,6 +1913,13 @@
         if (!have(/תפריט/)) st.customHabits.push({ id: 'ch_menu', name: 'תפריט נכון', emoji: '🥗', freq: 'daily', perWeek: 7, target: null, unit: '', remind: '' });
         st.prefs.seededHabitsV1 = true; api.syncHabits(); save();
       })();
+      (function seedHabitsV2() { // once only: if the user deletes it, it stays deleted
+        var st = S(); st.prefs = st.prefs || {};
+        if (st.prefs.seededHabitsV2) return;
+        var have = function (re) { return api.habits().some(function (h) { return re.test(h.name); }); };
+        if (!have(/מקלחת קרה/)) st.customHabits.push({ id: 'ch_cold', name: '10 שניות מקלחת קרה', emoji: '🚿', freq: 'daily', perWeek: 7, target: null, unit: '', remind: '' });
+        st.prefs.seededHabitsV2 = true; api.syncHabits(); save();
+      })();
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       lastAch = Object.keys(S().gam.achievements || {}).length + S().gam.levelUps.length;
       setInterval(notifTick, 30000); setTimeout(notifTick, 3000);
