@@ -17,7 +17,7 @@
   var ui = { tab: 'today', weekDay: null, edit: false, snacks: false };
   // in-between snacks are hidden by default (a button shows them) and don't count toward "all meals"
   function isSnack(m) { return /^\s*ביניים/.test((m && m.name) || ''); }
-  var PRE_ITEMS = ['בננה', 'או: פריכיות עם חמאת בוטנים ובננה (ביום שאני מסיים מוקדם)'], POST_ITEMS = ['מעדן חלבון', 'פרי: בננה או תפוח'];
+  var PRE_ITEMS = ['בננה', 'או ביום קצר: פריכיות עם חמאת בוטנים, דבש ובננה'], POST_ITEMS = ['מעדן חלבון', 'פרי: בננה או תפוח'];
   // one time: the user's own edited plan gets the new pre/post-workout meals too; nothing else in it changes
   function migrateWorkoutMeals() {
     var n = N(); if (n.workoutMealsV2) return;
@@ -27,6 +27,19 @@
       else if (/^\s*אחרי/.test(nm)) m.items = POST_ITEMS.slice();
     }); });
     n.workoutMealsV2 = true; save();
+  }
+  /* my foods: exact protein/calories the user typed for a food (overrides the rough estimate) */
+  function fkey(t) { return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function myFoods() { var n = N(); if (!n.foods || typeof n.foods !== 'object') n.foods = {}; return n.foods; }
+  function estFood(text) {
+    var f = (N().foods || {})[fkey(text)];
+    if (f) return { protein: +f.p || 0, kcal: +f.k || 0, mine: true };
+    var e = C.estimateFood(text); return e ? { protein: e.protein, kcal: e.kcal } : null;
+  }
+  function estMeals(meals) {
+    var p = 0, k = 0;
+    (meals || []).forEach(function (m) { (m.items || []).forEach(function (it) { var e = estFood(it); if (e) { p += e.protein; k += e.kcal; } }); });
+    return { protein: Math.round(p), kcal: Math.round(k / 10) * 10 };
   }
   function plan() { var n = N(); return Array.isArray(n.plan) && n.plan.length ? n.plan : api().nutritionLegacy().PLAN; }
   function editablePlan() { var n = N(); if (!Array.isArray(n.plan) || !n.plan.length) { n.plan = JSON.parse(JSON.stringify(api().nutritionLegacy().PLAN)); save(); } return n.plan; }
@@ -47,13 +60,19 @@
     var l = peekLog(k), p = plan(), idx = todayPlanIndex(k), day = p[idx];
     var eatenP = 0, eatenK = 0, mealsDone = 0;
     var mains = 0;
-    (day ? day.meals : []).forEach(function (m, i) { var snack = isSnack(m); if (!snack) mains++; if (l && l.eaten[i]) { if (!snack) mealsDone++; var e = C.estimateMeals([m]); eatenP += e.protein; eatenK += e.kcal; } });
+    (day ? day.meals : []).forEach(function (m, i) { var snack = isSnack(m); if (!snack) mains++; if (l && l.eaten[i]) { if (!snack) mealsDone++; var e = estMeals([m]); eatenP += e.protein; eatenK += e.kcal; } });
     ((l && l.extras) || []).forEach(function (x) { eatenP += +x.p || 0; eatenK += +x.k || 0; });
-    var planned = C.estimateMeals(day ? day.meals.filter(function (m) { return !isSnack(m); }) : []);
+    var planned = estMeals(day ? day.meals.filter(function (m) { return !isSnack(m); }) : []);
     return { mealsDone: mealsDone, meals: mains, protein: Math.round(eatenP), kcal: Math.round(eatenK / 10) * 10, plannedP: planned.protein, plannedK: planned.kcal, water: N().water[k] || 0 };
   }
 
+  function migrateWeekPlan() {
+    var n = N(); if (n.weekPlanV3) return;
+    if (Array.isArray(n.plan) && n.plan.length) { n.planBackup = n.plan; n.plan = null; }
+    n.weekPlanV3 = true; save();
+  }
   function render(el) {
+    try { migrateWeekPlan(); } catch (e) { console.error('nutrition week plan', e); }
     try { migrateWorkoutMeals(); } catch (e) { console.error('nutrition migrate', e); }
     var tabs = [['today', 'היום'], ['week', 'תוכנית שבועית'], ['track', 'מעקב'], ['tools', 'כלים וקניות']];
     el.innerHTML = '<div class="page-head"><div><h2 class="page-title">תזונה</h2><p class="page-sub">מה אוכלים היום, כמה שתית, ואיך זה מסתדר לאורך השבוע</p></div></div>' +
@@ -83,21 +102,23 @@
         U().progressBar(pctMeals, pctMeals >= 100 ? 'var(--success)' : null) +
         (workedOut ? '<div class="fx-insight fx-insight-time" style="margin-top:10px;">💪 התאמנת היום. אחרי אימון כדאי חלבון ופחמימה תוך שעה-שעתיים (למשל מעדן חלבון ובננה).</div>' : '') +
         '<div class="nt-meals">' + day.meals.map(function (m, i) {
-          var est = C.estimateMeals([m]), on = !!l.eaten[i];
+          var est = estMeals([m]), on = !!l.eaten[i];
           if (isSnack(m) && !ui.snacks) return '';
           return '<div class="nt-meal' + (on ? ' on' : '') + (isSnack(m) ? ' nt-snack' : '') + '"><button class="nt-check" data-meal="' + i + '" aria-pressed="' + on + '" aria-label="' + (on ? 'בטל סימון' : 'סמן שאכלתי') + ' ' + esc(m.name) + '">' + (on ? ic('check') : '') + '</button>' +
             '<div class="nt-meal-body"><div class="nt-meal-h"><b>' + esc(m.name) + '</b><span class="page-sub">~' + est.protein + ' ג׳ חלבון · ~' + est.kcal + ' קל׳</span></div>' +
-            '<div class="nt-items">' + m.items.map(function (it) { return '<span class="nt-item">' + esc(it) + '</span>'; }).join('') + '</div></div></div>';
+            '<div class="nt-items">' + m.items.map(function (it, ii) { var e = estFood(it); return '<button class="nt-item' + (e && e.mine ? ' mine' : '') + '" data-food="' + i + '|' + ii + '" title="לחץ כדי לדייק חלבון וקלוריות">' + esc(it) + '</button>'; }).join('') + '</div></div></div>';
         }).join('') + '</div>' + snackToggle(day) + '</div>' +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>💧 מים</h3><div class="fx-counter"><button class="wl-step-btn" id="nt-w-m" aria-label="פחות">−</button><span class="num">' + t.water + '</span><button class="wl-step-btn" id="nt-w-p" aria-label="עוד כוס">+</button></div></div>' +
         '<div class="nt-glasses">' + glasses + '</div><p class="page-sub" style="margin:6px 0 0;">יעד: ' + tg.water + ' כוסות (' + (tg.water * 250 / 1000) + ' ליטר)' + (tg.weight ? ' לפי המשקל שלך' : '') + '. ביום אימון קצת יותר.</p></div>' +
       '<div class="card fx-card-gap"><h3>אכלתי עוד משהו</h3>' +
         '<div class="nt-extra-row"><input type="text" class="ft-name-in" id="nt-x" maxlength="60" placeholder="מה? (למשל: 2 ביצים, טוסט, פיצה)"><button class="btn btn-primary btn-sm" id="nt-x-add">' + ic('plus') + 'הוסף</button></div>' +
+        '<div class="nt-x-nums"><label>חלבון <input type="number" id="nt-xp" min="0" max="300" step="0.5" inputmode="decimal" placeholder="אוטו׳"> ג׳</label><label>קלוריות <input type="number" id="nt-xk" min="0" max="5000" step="5" inputmode="numeric" placeholder="אוטו׳"></label></div>' +
         '<div class="page-sub" id="nt-x-hint" style="min-height:18px;margin-top:4px;"></div>' +
-        (l.extras.length ? '<div class="fx-task-list">' + l.extras.map(function (x, i) { return '<div class="fx-day-row"><span style="flex:1">' + esc(x.text) + '</span><span class="page-sub">' + (x.p ? '~' + x.p + ' ג׳ חלבון' : 'בלי הערכה') + '</span><button class="fx-mini" data-x-del="' + i + '" aria-label="מחק">' + ic('x') + '</button></div>'; }).join('') + '</div>' : '') + '</div>' +
+        (l.extras.length ? '<div class="fx-task-list">' + l.extras.map(function (x, i) { return '<div class="fx-day-row"><button class="nt-x-name" data-x-edit="' + i + '" title="ערוך ערכים">' + esc(x.text) + '</button><span class="page-sub">' + (x.p || x.k ? (x.p ? x.p + ' ג׳ חלבון' : '') + (x.p && x.k ? ' · ' : '') + (x.k ? x.k + ' קל׳' : '') : 'בלי ערכים · לחץ להוסיף') + '</span><button class="fx-mini" data-x-del="' + i + '" aria-label="מחק">' + ic('x') + '</button></div>'; }).join('') + '</div>' : '') + '</div>' +
       '<p class="page-sub nt-disclaimer">הערכות החלבון והקלוריות גסות ומבוססות על גדלי מנות טיפוסיים, כדי לתת כיוון ולא לספור. בגיל צעיר ועם 4 אימונים בשבוע, אם אתה רעב, לאכול עוד זה בסדר.</p>';
 
     wireSnackToggle(body, el);
+    U().on(body, '[data-food]', 'click', function (b) { var q = b.dataset.food.split('|'); openFoodEditor({ dayIdx: idx, mi: +q[0], ii: +q[1] }, el); });
     body.querySelector('#nt-day').addEventListener('change', function (e) { dayLog(k).day = +e.target.value; save(); render(el); });
     U().on(body, '[data-meal]', 'click', function (b) {
       var lg = dayLog(k), i = b.dataset.meal; lg.eaten[i] = !lg.eaten[i]; if (!lg.eaten[i]) delete lg.eaten[i];
@@ -112,16 +133,20 @@
     body.querySelector('#nt-w-m').addEventListener('click', function () { setWater((N().water[k] || 0) - 1); });
     U().on(body, '[data-glass]', 'click', function (b) { var v = +b.dataset.glass; setWater((N().water[k] || 0) === v ? v - 1 : v); });
     var xi = body.querySelector('#nt-x'), hint = body.querySelector('#nt-x-hint');
-    xi.addEventListener('input', function () { var e = C.estimateFood(xi.value); hint.textContent = e ? 'הערכה: ~' + e.protein + ' ג׳ חלבון, ~' + e.kcal + ' קלוריות' : (xi.value.trim() ? 'אין הערכה למאכל הזה, יישמר בלי מספרים' : ''); });
+    var xp = body.querySelector('#nt-xp'), xk = body.querySelector('#nt-xk');
+    xi.addEventListener('input', function () { var e = estFood(xi.value); hint.textContent = e ? (e.mine ? 'מהמאכלים שלך: ' : 'הערכה: ~') + e.protein + ' ג׳ חלבון, ' + e.kcal + ' קלוריות. אפשר לכתוב ערכים מדויקים למטה' : (xi.value.trim() ? 'אין הערכה למאכל הזה. כתוב חלבון וקלוריות (מהאריזה) והם יישמרו לפעם הבאה' : ''); });
     var addX = function () {
       var v = xi.value.trim(); if (!v) { xi.focus(); return; }
-      var e = C.estimateFood(v);
-      dayLog(k).extras.push({ text: v, p: e ? e.protein : 0, k: e ? e.kcal : 0, at: Date.now() });
-      save(); api().toast('נוסף', 'success'); render(el);
+      var e = estFood(v), hp = xp.value !== '', hk = xk.value !== '';
+      var pv = hp ? Math.max(0, +xp.value || 0) : (e ? e.protein : 0), kv = hk ? Math.max(0, Math.round(+xk.value || 0)) : (e ? e.kcal : 0);
+      if (hp || hk) myFoods()[fkey(v)] = { p: pv, k: kv, name: v }; // remember for next time
+      dayLog(k).extras.push({ text: v, p: pv, k: kv, at: Date.now() });
+      save(); api().toast(hp || hk ? 'נוסף, והערכים נשמרו במאכלים שלך' : 'נוסף', 'success'); render(el);
     };
     body.querySelector('#nt-x-add').addEventListener('click', addX);
     xi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addX(); } });
     U().on(body, '[data-x-del]', 'click', function (b) { dayLog(k).extras.splice(+b.dataset.xDel, 1); save(); render(el); });
+    U().on(body, '[data-x-edit]', 'click', function (b) { openFoodEditor({ extra: dayLog(k).extras[+b.dataset.xEdit] }, el); });
   }
 
   function snackToggle(day) {
@@ -130,11 +155,49 @@
   }
   function wireSnackToggle(body, el) { U().on(body, '[data-snacks]', 'click', function () { ui.snacks = !ui.snacks; render(el); }); }
 
+  function myFoodsCard() {
+    var f = myFoods(), keys = Object.keys(f).sort();
+    return '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🥄 המאכלים שלי</h3><button class="btn btn-ghost btn-sm" id="nt-mf-add">' + ic('plus') + 'מאכל</button></div>' +
+      '<p class="page-sub">ערכים מדויקים שכתבת (למשל מהאריזה). הם גוברים על ההערכה בכל מקום: בתוכנית, בארוחות ובמה שאכלת.</p>' +
+      (keys.length ? keys.map(function (k) { var x = f[k]; return '<div class="fx-day-row"><span style="flex:1">' + esc(x.name || k) + '</span><span class="page-sub num">' + (+x.p || 0) + ' ג׳ · ' + (+x.k || 0) + ' קל׳</span><button class="fx-mini" data-mf-edit="' + esc(k) + '" aria-label="ערוך">' + ic('edit') + '</button><button class="fx-mini" data-mf-del="' + esc(k) + '" aria-label="מחק">' + ic('x') + '</button></div>'; }).join('') : '<p class="page-sub" style="margin:0;">עוד אין. לחץ על מאכל בארוחה כדי לדייק אותו.</p>') + '</div>';
+  }
+  /* edit one food: its text (in the plan), protein and calories. ctx: {dayIdx, mi, ii} | {extra} | {food} */
+  function openFoodEditor(ctx, el) {
+    var inPlan = ctx.mi != null, text = inPlan ? plan()[ctx.dayIdx].meals[ctx.mi].items[ctx.ii] : ctx.extra ? ctx.extra.text : ctx.food;
+    var mine = (N().foods || {})[fkey(text)], base = text ? C.estimateFood(text) : null;
+    var p0 = ctx.extra ? (ctx.extra.p || '') : mine ? mine.p : '', k0 = ctx.extra ? (ctx.extra.k || '') : mine ? mine.k : '';
+    var m = U().openModal('<h3>' + (inPlan ? '✏️ עריכת מאכל' : ctx.extra ? '✏️ מה אכלתי' : '🥄 מאכל שלי') + '</h3>' +
+      '<label class="ft-field-l" for="fe-t">מה</label><input type="text" class="ms-input" id="fe-t" maxlength="60" style="width:100%;" value="' + esc(text || '') + '" placeholder="למשל: מעדן חלבון">' +
+      '<div class="ft-input" style="margin-top:10px;"><div class="ft-field"><label class="ft-field-l" for="fe-p">חלבון</label><div class="ft-num-box"><input type="number" id="fe-p" min="0" max="300" step="0.5" inputmode="decimal" value="' + p0 + '" placeholder="' + (base ? base.protein : '?') + '"><span class="ft-unit">גרם</span></div></div>' +
+      '<div class="ft-field"><label class="ft-field-l" for="fe-k">קלוריות</label><div class="ft-num-box"><input type="number" id="fe-k" min="0" max="5000" step="5" inputmode="numeric" value="' + k0 + '" placeholder="' + (base ? base.kcal : '?') + '"><span class="ft-unit">קל׳</span></div></div></div>' +
+      '<p class="page-sub" id="fe-hint">' + (base ? 'ההערכה האוטומטית: ~' + base.protein + ' ג׳ חלבון, ~' + base.kcal + ' קלוריות. השאר ריק כדי להשתמש בה.' : 'אין הערכה אוטומטית למאכל הזה. כתוב את הערכים מהאריזה.') + '</p>' +
+      (inPlan ? '<p class="page-sub" style="margin-top:0;">שינוי השם משנה את המאכל בתוכנית של היום הזה. הערכים נשמרים ל"מאכלים שלי" ויחולו בכל מקום שהוא מופיע.</p>' : '') +
+      '<div class="modal-actions">' + (inPlan ? '<button class="btn btn-ghost" id="fe-del">' + ic('trash') + 'הסר מהארוחה</button>' : '') + '<button class="btn btn-ghost" id="fe-x">ביטול</button><button class="btn btn-primary" id="fe-ok">' + ic('check') + 'שמור</button></div>', { noFocus: true });
+    var t = m.querySelector('#fe-t'), pi = m.querySelector('#fe-p'), ki = m.querySelector('#fe-k');
+    t.addEventListener('input', function () { var b = C.estimateFood(t.value), f = (N().foods || {})[fkey(t.value)]; if (f && pi.value === '' && ki.value === '') { pi.value = f.p; ki.value = f.k; } pi.placeholder = b ? b.protein : '?'; ki.placeholder = b ? b.kcal : '?'; });
+    m.querySelector('#fe-x').addEventListener('click', api().closeModal);
+    var del = m.querySelector('#fe-del'); if (del) del.addEventListener('click', function () { editablePlan()[ctx.dayIdx].meals[ctx.mi].items.splice(ctx.ii, 1); save(); api().closeModal(); api().toast('הוסר מהארוחה', 'success'); render(el); });
+    m.querySelector('#fe-ok').addEventListener('click', function () {
+      var nt = t.value.trim(); if (!nt) { t.focus(); return; }
+      var hp = pi.value !== '', hk = ki.value !== '', b = C.estimateFood(nt);
+      if ((hp && !(+pi.value >= 0 && +pi.value <= 300)) || (hk && !(+ki.value >= 0 && +ki.value <= 5000))) { api().toast('ערך לא סביר', 'error'); return; }
+      var pv = hp ? Math.round(+pi.value * 10) / 10 : (b ? b.protein : 0), kv = hk ? Math.round(+ki.value) : (b ? b.kcal : 0);
+      var foods = myFoods();
+      if (ctx.food != null && ctx.food !== '' && fkey(ctx.food) !== fkey(nt)) delete foods[fkey(ctx.food)];
+      if (hp || hk) foods[fkey(nt)] = { p: pv, k: kv, name: nt };
+      else if (foods[fkey(nt)] && !ctx.extra) delete foods[fkey(nt)]; // emptied: back to the automatic estimate
+      if (inPlan && nt !== text) editablePlan()[ctx.dayIdx].meals[ctx.mi].items[ctx.ii] = nt;
+      if (ctx.extra) { ctx.extra.text = nt; ctx.extra.p = pv; ctx.extra.k = kv; }
+      save(); api().closeModal(); api().toast('נשמר ✓', 'success'); render(el);
+    });
+    api().state(); setTimeout(function () { (text ? pi : t).focus(); }, 50);
+  }
+
   /* ---------- WEEK (view + edit) ---------- */
   function renderWeek(body, el) {
     var p = ui.edit ? editablePlan() : plan();
     if (ui.weekDay == null) ui.weekDay = todayPlanIndex();
-    var d = p[ui.weekDay] || p[0], est = C.estimateMeals(d.meals), custom = Array.isArray(N().plan) && N().plan.length;
+    var d = p[ui.weekDay] || p[0], est = estMeals(d.meals), custom = Array.isArray(N().plan) && N().plan.length;
     body.innerHTML =
       '<div class="range-tabs nut-tabs">' + p.map(function (x, i) { return '<button data-wd="' + i + '" class="' + (ui.weekDay === i ? 'active' : '') + '">' + esc(x.emoji || '') + ' יום ' + (i + 1) + '</button>'; }).join('') + '</div>' +
       '<div class="card"><div class="fx-row-between"><div><h3 style="margin:0;">' + esc(d.emoji || '') + ' ' + esc(d.title) + '</h3><div class="page-sub">~' + est.protein + ' ג׳ חלבון · ~' + est.kcal + ' קלוריות (הערכה)</div></div>' +
@@ -142,19 +205,22 @@
         d.meals.map(function (m, mi) {
           if (!ui.edit && isSnack(m) && !ui.snacks) return '';
           return '<div class="nut-meal">' + (ui.edit ? '<div class="nt-edit-h"><input type="text" class="ms-input" data-mname="' + mi + '" value="' + esc(m.name) + '" maxlength="50"><button class="fx-mini" data-mdel="' + mi + '" aria-label="מחק ארוחה">' + ic('trash') + '</button></div>' : '<div class="nut-meal-name">' + esc(m.name) + '</div>') +
-            '<ul class="nut-item-list">' + m.items.map(function (it, ii) { var e = C.estimateFood(it); return '<li>' + esc(it) + (e && e.protein >= 3 ? ' <span class="page-sub">(~' + e.protein + ' ג׳)</span>' : '') + (ui.edit ? ' <button class="fx-mini" data-idel="' + mi + '|' + ii + '" aria-label="הסר">' + ic('x') + '</button>' : '') + '</li>'; }).join('') + '</ul>' +
+            '<ul class="nut-item-list">' + m.items.map(function (it, ii) { var e = estFood(it); return '<li>' + esc(it) + (e && (e.mine || e.protein >= 3) ? ' <span class="page-sub">(' + (e.mine ? '' : '~') + e.protein + ' ג׳' + (e.mine ? ' · ' + e.kcal + ' קל׳ ✓' : '') + ')</span>' : '') + (ui.edit ? ' <button class="fx-mini" data-iedit="' + mi + '|' + ii + '" aria-label="ערוך">' + ic('edit') + '</button><button class="fx-mini" data-idel="' + mi + '|' + ii + '" aria-label="הסר">' + ic('x') + '</button>' : '') + '</li>'; }).join('') + '</ul>' +
             (ui.edit ? '<div class="ms-add-row"><input type="text" class="ms-input" data-iadd-in="' + mi + '" maxlength="60" placeholder="הוסף מאכל (למשל: 2 ביצים)"><button class="btn btn-ghost btn-sm" data-iadd="' + mi + '" aria-label="הוסף">' + ic('plus') + '</button></div>' : '') + '</div>';
         }).join('') +
         (!ui.edit ? snackToggle(d) : '') +
         (ui.edit ? '<div class="fx-btn-row"><button class="btn btn-ghost btn-sm" id="nt-madd">' + ic('plus') + 'ארוחה</button>' + (custom ? '<button class="btn btn-ghost btn-sm" id="nt-reset">' + ic('reset') + 'חזרה לתוכנית המקורית</button>' : '') + '</div>' : '') +
+        (N().planBackup && !ui.edit ? '<button class="btn btn-ghost btn-sm" id="nt-restore" style="margin-top:10px;">↩ חזור לתוכנית התזונה הקודמת שערכתי</button>' : '') +
       '</div>' + quantityRuleHtml();
     U().on(body, '[data-wd]', 'click', function (b) { ui.weekDay = +b.dataset.wd; render(el); });
+    var rsb = body.querySelector('#nt-restore'); if (rsb) rsb.addEventListener('click', function () { api().openConfirmModal('לחזור לתוכנית התזונה הקודמת שערכת? התוכנית החדשה (לפי ימי האימון) תישמר ואפשר לחזור אליה.', function () { var n = N(), cur = n.plan; n.plan = n.planBackup; n.planBackup = cur && cur.length ? cur : JSON.parse(JSON.stringify(api().nutritionLegacy().PLAN)); save(); render(el); }, { danger: false, confirmLabel: 'החזר' }); });
     wireSnackToggle(body, el);
     body.querySelector('#nt-edit').addEventListener('click', function () { ui.edit = !ui.edit; if (ui.edit) editablePlan(); render(el); });
     if (!ui.edit) return;
     var day = editablePlan()[ui.weekDay];
     U().on(body, '[data-mname]', 'change', function (i) { day.meals[+i.dataset.mname].name = i.value.trim() || day.meals[+i.dataset.mname].name; save(); });
     U().on(body, '[data-mdel]', 'click', function (b) { day.meals.splice(+b.dataset.mdel, 1); save(); render(el); });
+    U().on(body, '[data-iedit]', 'click', function (b) { var q = b.dataset.iedit.split('|'); openFoodEditor({ dayIdx: ui.weekDay, mi: +q[0], ii: +q[1] }, el); });
     U().on(body, '[data-idel]', 'click', function (b) { var q = b.dataset.idel.split('|'); day.meals[+q[0]].items.splice(+q[1], 1); save(); render(el); });
     var addItem = function (mi) { var inp = body.querySelector('[data-iadd-in="' + mi + '"]'), v = inp.value.trim(); if (!v) { inp.focus(); return; } day.meals[mi].items.push(v); save(); render(el); var n = document.querySelector('[data-iadd-in="' + mi + '"]'); if (n) n.focus(); };
     U().on(body, '[data-iadd]', 'click', function (b) { addItem(+b.dataset.iadd); });
@@ -207,6 +273,7 @@
           '<div class="ft-field"><label class="ft-field-l" for="nt-pg">יעד חלבון ליום (ג׳)</label><div class="ft-num-box"><input type="number" id="nt-pg" min="30" max="300" step="5" value="' + tg.protein + '"><span class="ft-unit">גרם</span></div></div>' +
           '<div class="ft-field"><label class="ft-field-l" for="nt-wg">יעד מים (כוסות)</label><div class="ft-num-box"><input type="number" id="nt-wg" min="4" max="20" value="' + tg.water + '"><span class="ft-unit">כוסות</span></div></div>' +
         '</div>' + (n.proteinGoal || n.waterGoal ? '<button class="btn btn-ghost btn-sm" id="nt-auto" style="margin-top:8px;">' + ic('reset') + 'חזרה לחישוב אוטומטי</button>' : '') + '</div>' +
+      myFoodsCard() +
       '<div class="card fx-card-gap"><div class="fx-row-between"><h3>🛒 רשימת קניות לשבוע</h3><span class="page-sub">' + have + '/' + list.length + ' יש בבית</span></div><p class="page-sub">מחושב מהתוכנית השבועית (' + (Array.isArray(n.plan) && n.plan.length ? 'כולל השינויים שלך' : 'התוכנית המקורית') + '). סמן מה כבר יש.</p>' +
         list.map(function (x) { return '<label class="fx-pick"><input type="checkbox" data-shop="' + x.key + '"' + (sh[x.key] ? ' checked' : '') + '><span' + (sh[x.key] ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(x.label) + '</span><span class="fx-chip">' + x.qty + ' ' + esc(x.unit) + '</span></label>'; }).join('') +
         '<div class="fx-btn-row"><button class="btn btn-ghost btn-sm" id="nt-shop-clear">' + ic('reset') + 'נקה סימונים</button><button class="btn btn-ghost btn-sm" id="nt-shop-copy">' + ic('copy') + 'העתק רשימה</button></div></div>' +
@@ -215,6 +282,9 @@
     setG('proteinGoal', body.querySelector('#nt-pg'), 30, 300);
     setG('waterGoal', body.querySelector('#nt-wg'), 4, 20);
     var au = body.querySelector('#nt-auto'); if (au) au.addEventListener('click', function () { n.proteinGoal = null; n.waterGoal = null; save(); render(el); });
+    U().on(body, '[data-mf-edit]', 'click', function (b) { var f = myFoods()[b.dataset.mfEdit]; openFoodEditor({ food: f ? (f.name || b.dataset.mfEdit) : b.dataset.mfEdit }, el); });
+    U().on(body, '[data-mf-del]', 'click', function (b) { delete myFoods()[b.dataset.mfDel]; save(); render(el); });
+    var mfa = body.querySelector('#nt-mf-add'); if (mfa) mfa.addEventListener('click', function () { openFoodEditor({ food: '' }, el); });
     U().on(body, '[data-shop]', 'change', function (c) { n.shopping[c.dataset.shop] = c.checked; if (!c.checked) delete n.shopping[c.dataset.shop]; save(); render(el); });
     body.querySelector('#nt-shop-clear').addEventListener('click', function () { n.shopping = {}; save(); render(el); });
     body.querySelector('#nt-shop-copy').addEventListener('click', function () {
