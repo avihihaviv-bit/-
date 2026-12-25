@@ -26,7 +26,7 @@ function valid(ics) {
   const t = ics.replace(/\r\n/g, '\n').trim();
   if (!/^BEGIN:VCALENDAR\n/.test(t) || !/\nEND:VCALENDAR$/.test(t)) return false;
   if (/<\s*(script|html|iframe)/i.test(t)) return false;
-  const ok = /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|X-WR-CALNAME|UID|DTSTAMP|DTSTART|DTEND|SUMMARY|TRANSP|ACTION|DESCRIPTION|TRIGGER)[:;]/;
+  const ok = /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|X-WR-CALNAME|UID|DTSTAMP|DTSTART|DTEND|RRULE|SUMMARY|TRANSP|ACTION|DESCRIPTION|TRIGGER)[:;]/;
   return t.split('\n').every(function (l) { return l.startsWith(' ') || ok.test(l); });
 }
 

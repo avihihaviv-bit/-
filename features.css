@@ -1180,3 +1180,11 @@ button.nt-item:hover { border-color: var(--accent, #6c5ce7); }
 .cs-help { margin-top: 8px; font-size: 14px; }
 .cs-help summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .cs-help ol { margin: 4px 0 0; padding-inline-start: 20px; line-height: 1.6; }
+.cs-week { margin: 10px 0; padding: 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.cs-week-h { display: flex; flex-direction: column; margin-bottom: 6px; }
+.cs-wd { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; font-weight: 600; }
+.cs-wd select { min-height: 38px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text, inherit); font: inherit; font-size: 14px; min-width: 0; }
+.cs-bell { display: flex; align-items: center; gap: 2px; font-size: 14px; }
+.cs-bell input { width: 18px; height: 18px; }
+.cs-mode { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.cs-mode label { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }

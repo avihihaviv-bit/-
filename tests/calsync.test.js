@@ -51,3 +51,12 @@ test('server echoes it back as text/calendar', async () => {
   const r2 = { statusCode: 0, setHeader() {}, end() {} };
   await ics({ method: 'GET' }, r2); assert.equal(r2.statusCode, 405);
 });
+test('weekly mode: one repeating event per activity, first on the next matching weekday', () => {
+  const week = [{ dow: 0, items: [{ time: '05:30', title: 'קימה' }, { time: '15:40', title: 'חוזר הביתה' }] }, { dow: 4, items: [{ time: '13:00', title: 'חוזר מוקדם' }] }];
+  const r = Cal.buildWeeklyICS(week, { today: '2026-12-25', before: 1 }); // Friday
+  assert.equal(r.count, 3);
+  assert.match(r.text, /DTSTART:20261227T053000\r\nDTEND:20261227T083000\r\nRRULE:FREQ=WEEKLY;BYDAY=SU/);
+  assert.match(r.text, /DTSTART:20261231T130000\r\nDTEND:20261231T131500\r\nRRULE:FREQ=WEEKLY;BYDAY=TH/);
+  assert.equal((r.text.match(/TRIGGER:-PT1M/g) || []).length, 3);
+  assert.equal(ics.valid(r.text), true);
+});
