@@ -1378,7 +1378,7 @@
     ['בניית תוכנית ידיים', 'https://vt.tiktok.com/ZS47dtGkK/'], ['שריפת שומן בשינה', 'https://vt.tiktok.com/ZS4tNQqoM/']
   ];
 
-  var EXTERNAL_FITNESS_APP = 'https://cloud-to-awesome.lovable.app/';
+  var EXTERNAL_FITNESS_APP = 'https://gym-delta-inky.vercel.app/';
 
   var MONEY_CATS = [
     { id: 'food', label: 'אוכל', emoji: '🍔' },
@@ -6259,9 +6259,12 @@
   }
 
   /* ================= apps hub ================= */
+  var CALS_APP = 'https://cals-app-rho.vercel.app/';
   var EXTERNAL_APPS = [
-    { title: 'אימונים', desc: 'מעקב אימונים ותוכנית כושר', url: EXTERNAL_FITNESS_APP, icon: 'dumbbell' },
-    { title: 'תזונה', desc: 'מעקב קלוריות ותזונה', url: 'https://avihihaviv-bit.github.io/cals-app/', icon: 'bowl' },
+    { title: 'לימודים', desc: 'Lumen: לימודים וחומר למבחנים', url: 'https://lumen-2-ashy.vercel.app/', icon: 'book' },
+    { title: 'חד״כ', desc: 'אימונים בחדר הכושר', url: EXTERNAL_FITNESS_APP, icon: 'dumbbell' },
+    { title: 'Glow Up', desc: 'אפליקציית Glow Up', url: 'https://glowup-ai-six.vercel.app/', icon: 'glow' },
+    { title: 'קלוריות', desc: 'מעקב קלוריות ותזונה', url: CALS_APP, icon: 'bowl' },
     { title: 'שעון מעורר', desc: 'בינתיים אין קישור', url: null, icon: 'alarm' }
   ];
   function renderApps() {
@@ -6349,7 +6352,7 @@
     var day = NUTRITION_PLAN[nutritionTab];
     el.innerHTML =
       '<div class="page-head"><div><h2 class="page-title">תזונה</h2><p class="page-sub">תוכנית אכילה שבועית</p></div></div>' +
-      '<a href="https://avihihaviv-bit.github.io/cals-app/" target="_blank" rel="noopener" class="card card-tight app-link-card" style="margin-bottom:16px;">' +
+      '<a href="' + CALS_APP + '" target="_blank" rel="noopener" class="card card-tight app-link-card" style="margin-bottom:16px;">' +
         '<span class="app-link-ic">' + icon('bowl') + '</span>' +
         '<div class="app-link-info"><div class="app-link-title">אפליקציית מעקב קלוריות</div><div class="page-sub">קישור שמור - נפתח בכרטיסייה חדשה</div></div>' +
         '<span class="btn btn-ghost btn-sm" style="pointer-events:none;flex-shrink:0;">פתיחה ↗</span>' +
