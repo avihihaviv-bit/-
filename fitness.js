@@ -76,6 +76,20 @@
     var inp = root.querySelector('#' + id); if (inp) { inp.focus(); try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }
   }
   function clearErr(root, id) { var e = root.querySelector('#err-' + id), f = root.querySelector('[data-field="' + id + '"]'); if (e) e.textContent = ''; if (f) f.classList.remove('ft-bad'); }
+  /* A record beats everything logged before it. The first day of an exercise only sets the baseline.
+     weight: best estimated 1RM. bodyweight / time: no earlier set was at least as heavy AND at least as long. */
+  var PR_XP = 25;
+  function isRecord(name, kg, reps, type) {
+    var old = setsOf(name); if (!(reps > 0) || !old.some(function (e) { return setDate(e) < tk(); })) return false;
+    if (type === 'weight') { var b = Math.max.apply(null, old.map(function (e) { return C.e1rm(e.kg, e.reps); })); return b > 0 && C.e1rm(kg, reps) > b; }
+    return !old.some(function (e) { return (+e.kg || 0) >= (+kg || 0) && (+e.reps || 0) >= reps; });
+  }
+  // the id holds the exact result, so deleting a set and logging it again never pays twice
+  function rewardRecord(name, kg, reps, type) {
+    var n = name.trim(), r = api().grantXPOnce('pr:' + n + ':' + (+kg || 0) + 'x' + reps, PR_XP, 'pr', { label: 'שיא חדש: ' + n });
+    api().toast('🏆 שיא חדש ב' + n + ': ' + setLabel(kg, reps, type) + (r ? ' · +' + r.amount + ' XP' : ''), 'success');
+    if (r) api().flushXP(null);
+  }
   function setLabel(kg, reps, type) {
     if (type === 'time') return reps ? reps + ' דק׳' : '';
     if (!reps || (type === 'weight' && !(+kg))) return '';
@@ -216,11 +230,10 @@
       var reps = Math.round(+body.querySelector('#rp-' + i).value || 0);
       if (x.type === 'weight' && !(kg > 0)) { showErr(body, 'kg-' + i, 'חסר משקל: כמה ק״ג הרמת? (אם זה תרגיל משקל גוף, שנה את סוג התרגיל בתוכנית)'); return; }
       if (!reps) { showErr(body, 'rp-' + i, x.type === 'time' ? 'כמה דקות?' : 'חסר מספר חזרות'); return; }
-      var prevBest = Math.max.apply(null, [0].concat(setsOf(x.name).map(function (e) { return C.e1rm(e.kg, e.reps); })));
-      S().workoutLog.push({ id: uid(), machine: x.name.trim(), kg: x.type === 'time' ? 0 : kg, reps: reps, date: tk(), at: Date.now(), sessionId: a.id, dayId: a.dayId });
+      var isPR = isRecord(x.name, kg, reps, x.type);
+      S().workoutLog.push({ id: uid(), machine: x.name.trim(), kg: x.type === 'time' ? 0 : kg, reps: reps, date: tk(), at: Date.now(), sessionId: a.id, dayId: a.dayId, pr: isPR });
       save();
-      var isPR = x.type === 'weight' && prevBest > 0 && C.e1rm(kg, reps) > prevBest;
-      api().toast(isPR ? '🏆 שיא חדש ב' + x.name + '!' : 'נשמר: ' + setLabel(kg, reps, x.type), 'success');
+      if (isPR) rewardRecord(x.name, kg, reps, x.type); else api().toast('נשמר: ' + setLabel(kg, reps, x.type), 'success');
       var nowSets = (S().workoutLog || []).filter(function (e) { return e.sessionId === a.id && e.machine === x.name.trim(); }).length;
       if (x.type !== 'time' && nowSets < x.sets + 3) startRest(x.rest || 90);
       render(el);
@@ -272,7 +285,7 @@
       var before = setsOf(n).filter(function (e) { return e.sessionId !== a.id; }).map(function (e) { return C.e1rm(e.kg, e.reps); });
       var now = sesSets.filter(function (e) { return e.machine === n; }).map(function (e) { return C.e1rm(e.kg, e.reps); });
       var bmax = Math.max.apply(null, [0].concat(before)), nmax = Math.max.apply(null, [0].concat(now));
-      if (before.length && nmax > bmax) prs.push(n);
+      if ((before.length && nmax > bmax) || sesSets.some(function (e) { return e.machine === n && e.pr; })) prs.push(n);
     });
     f.sessions.push({ id: a.id, dayId: a.dayId, dayName: day.name, date: tk(), startedAt: a.startedAt, endedAt: Date.now(), minutes: mins, sets: sesSets.length, volume: vol, prs: prs });
     f.active = null;
@@ -345,7 +358,7 @@
         '<div class="card"><h3>אימונים בשבוע</h3>' + U().barChart(sessW, wl, { highlight: 7, max: Math.max(f.weeklyGoal, 1), unit: ' אימונים', aria: 'אימונים בשבוע' }) + '<p class="page-sub" style="margin-bottom:0;">יעד: ' + f.weeklyGoal + ' בשבוע</p></div></div>' +
       (gKeys.length ? '<div class="card fx-card-gap"><h3>סטים לפי קבוצת שריר · החודש</h3>' + gKeys.map(function (g) { return '<div class="fx-hrow"><span class="fx-hname">' + g + '</span>' + U().progressBar(Math.round(byGroup[g] / gMax * 100)) + '<span class="num fx-hval">' + byGroup[g] + '</span></div>'; }).join('') +
         balanceHint(byGroup) + '</div>' : '') +
-      '<div class="card fx-card-gap"><h3>🏆 שיאים אישיים</h3>' + prs.slice(0, 10).map(function (x, i) { return '<div class="fx-day-row"><span class="ft-rank">' + (i + 1) + '</span><span style="flex:1">' + esc(x.n) + '</span><span class="page-sub num"><bdi>' + fmtSet(x.b.e, 'weight') + '</bdi></span><span class="num"><b>' + x.b.v + '</b> ק״ג 1RM</span></div>'; }).join('') +
+      '<div class="card fx-card-gap"><h3>🏆 שיאים אישיים</h3><p class="page-sub">כל שיא חדש שתרשום שווה <b class="num" dir="ltr">+' + PR_XP + ' XP</b></p>' + prs.slice(0, 10).map(function (x, i) { return '<div class="fx-day-row"><span class="ft-rank">' + (i + 1) + '</span><span style="flex:1">' + esc(x.n) + '</span><span class="page-sub num"><bdi>' + fmtSet(x.b.e, 'weight') + '</bdi></span><span class="num"><b>' + x.b.v + '</b> ק״ג 1RM</span></div>'; }).join('') +
         (recentPRs.length ? '<p class="page-sub" style="margin-top:10px;">שיאים אחרונים: ' + recentPRs.map(function (s) { return U().relDate(s.date) + ' (' + s.prs.map(esc).join(', ') + ')'; }).join(' · ') + '</p>' : '') +
         '<p class="page-sub" style="font-size:11.5px;margin-bottom:0;">1RM משוער לפי נוסחת Epley. זו הערכה, לא מדידה, ולא כדאי לנסות חזרה מקסימלית בלי השגחה.</p></div>' +
       bodyweightQuickHtml();
@@ -498,13 +511,12 @@
       if (!n) { showErr(body, 'lg-name', 'חסר שם תרגיל: הקלד או בחר מהרשימה'); return; }
       if (type === 'weight' && !(kg > 0)) { showErr(body, 'lg-kg', 'חסר משקל: כמה ק״ג הרמת? (תרגיל בלי משקל? בחר "משקל גוף")'); return; }
       if (!reps) { showErr(body, 'lg-reps', 'חסר מספר חזרות'); return; }
-      var prevBest = Math.max.apply(null, [0].concat(setsOf(n).map(function (e) { return C.e1rm(e.kg, e.reps); })));
+      var isPR = isRecord(n, kg, reps, type);
       var techNote = (body.querySelector('#lg-technote').value || '').trim();
-      S().workoutLog.push({ id: uid(), machine: n, kg: kg, reps: reps, date: date > tk() ? tk() : date, at: date === tk() ? Date.now() : C.parseKey(date).getTime() + 12 * 3600e3, technique: ui.logTech || null, techNote: techNote });
+      S().workoutLog.push({ id: uid(), machine: n, kg: kg, reps: reps, date: date > tk() ? tk() : date, at: date === tk() ? Date.now() : C.parseKey(date).getTime() + 12 * 3600e3, technique: ui.logTech || null, techNote: techNote, pr: isPR });
       markMyWorkout(n);
       save();
-      var isPR = type === 'weight' && prevBest > 0 && C.e1rm(kg, reps) > prevBest;
-      api().toast(isPR ? '🏆 שיא חדש ב' + n + '!' : 'נשמר: ' + n + ' · ' + setLabel(kg, reps, type), 'success');
+      if (isPR) rewardRecord(n, kg, reps, type); else api().toast('נשמר: ' + n + ' · ' + setLabel(kg, reps, type), 'success');
       ui.logName = n; ui.logType = type; ui.logKg = kg; ui.logReps = reps; ui.logDate = date; ui.logTech = null; ui.logTechNote = '';
       render(el);
       var r = document.querySelector('#lg-reps'); if (r) r.focus();

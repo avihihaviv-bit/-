@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maslul-v19';
+const CACHE_NAME = 'maslul-v20';
 const CORE_ASSETS = ['./', './index.html', './core.js', './features.js', './extras.js', './fitness.js', './nutrition.js', './music.js', './routine.js', './cool.js', './fun.js', './chess.js', './chessui.js', './pages.js', './planner.js', './advisor.js', './life.js', './tipsdoc.js', './ux.js', './speechlab.js', './chime.js', './calsync.js', './boost.js', './rpg.js', './features.css', './rpg.css', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
