@@ -1023,6 +1023,7 @@
   }
 </style>
 <link rel="stylesheet" href="features.css">
+<link rel="stylesheet" href="rpg.css">
 
 <script>
   window.addEventListener('error', function (e) {
@@ -1114,6 +1115,7 @@
 <script src="chime.js"></script>
 <script src="calsync.js"></script>
 <script src="boost.js"></script>
+<script src="rpg.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1654,10 +1656,13 @@
   }
 
   var XP_MODIFIER_KINDS = { task: true, bonus: true, combo: true, challenge: true };
+  function gamExactXP(amount, kind, meta) { return XP_MODIFIER_KINDS[kind] ? shopApplyXPModifiers(amount, kind, meta || {}) : (gamExtKinds(kind) ? gamExtModify('xp', amount, amount, kind, meta) : amount); }
+  function gamExactCoins(amount, kind, meta) { return COIN_MODIFIER_KINDS[kind] ? shopApplyCoinModifiers(amount, kind, meta) : (gamExtKinds(kind) ? gamExtModify('coin', amount, amount, kind, meta) : amount); }
   function grantXPOnce(eventId, amount, kind, meta) {
     if (!eventId || !(amount > 0)) return null;
     if (state.gam.xpEvents[eventId]) return null;
-    var finalAmount = XP_MODIFIER_KINDS[kind] ? shopApplyXPModifiers(amount, kind, meta || {}) : amount;
+    var finalAmount = gamExactXP(amount, kind, meta);
+    if (finalAmount % 1) finalAmount = gamCarry('xp', finalAmount);
     if (!(finalAmount > 0)) return null;
     var beforeLevel = levelInfoFromXP(state.gam.totalXP).level;
     state.gam.xpEvents[eventId] = { xp: finalAmount, baseXp: amount, kind: kind, at: Date.now(), meta: meta || null };
@@ -1780,15 +1785,34 @@
       total += amount * shopActiveFocusBonus();
     }
     if (meta.onTime) total *= (1 + shopUpgradeLevel('dailyMomentum') * (econ.dailyMomentumPctPerLevel / 100));
-    return Math.max(0, Math.round(total));
+    return Math.max(0, gamExtModify('xp', total, amount, kind, meta));
   }
+  // small rewards: the fraction that does not fit in a whole point is kept and paid with the next reward
+  function gamCarry(type, exact) {
+    var c = state.gam.carry = state.gam.carry && typeof state.gam.carry === 'object' ? state.gam.carry : { xp: 0, coin: 0 };
+    var sum = exact + (+c[type] || 0), whole = Math.floor(sum + 1e-9);
+    c[type] = Math.max(0, sum - whole);
+    return whole;
+  }
+  // passive boosters / skill perks from feature modules. Each returns a bonus fraction (0.1 = +10%);
+  // the sum is capped, and they never lift a reward above 3x its base (nor lower what upgrades/potions already give).
+  var GAM_EXT_MODS = { xp: [], coin: [] };
+  var GAM_EXT_CAP = 0.6;
+  function gamExtModify(type, total, base, kind, meta) {
+    var list = GAM_EXT_MODS[type]; if (!list.length) return total;
+    var bonus = 0;
+    list.forEach(function (fn) { try { var b = +fn(base, kind, meta || {}) || 0; if (b > 0) bonus += b; } catch (e) {} });
+    bonus = Math.min(GAM_EXT_CAP, bonus);
+    return Math.max(total, Math.min(base * 3, total * (1 + bonus)));
+  }
+  function gamExtKinds(kind) { return kind === 'quest' || kind === 'boss' || kind === 'achievement' || kind === 'chest' || kind === 'daily' || kind === 'levelup_coins' || kind === 'streak'; }
   var COIN_MODIFIER_KINDS = { task: true, bonus: true, challenge: true, streak: true };
-  function shopApplyCoinModifiers(amount, kind) {
+  function shopApplyCoinModifiers(amount, kind, meta) {
     var econ = state.shop.economy;
     var mult = 1 + shopUpgradeLevel('coinMagnet') * (econ.coinMagnetPctPerLevel / 100);
     mult *= shopActiveCoinMultiplier();
     if (kind === 'streak') mult *= (1 + shopUpgradeLevel('streakMaster') * (econ.streakMasterPctPerLevel / 100));
-    return Math.max(0, Math.round(amount * mult));
+    return Math.max(0, gamExtModify('coin', amount * mult, amount, kind, meta));
   }
   function shopLogTransaction(tx) {
     state.shop.transactions.unshift(tx);
@@ -1797,7 +1821,8 @@
   function grantCoinsOnce(eventId, amount, kind, meta) {
     if (!eventId || !(amount > 0)) return null;
     if (state.shop.coinEvents[eventId]) return null;
-    var finalAmount = COIN_MODIFIER_KINDS[kind] ? shopApplyCoinModifiers(amount, kind) : amount;
+    var finalAmount = gamExactCoins(amount, kind, meta);
+    if (finalAmount % 1) finalAmount = gamCarry('coin', finalAmount);
     if (!(finalAmount > 0)) return null;
     state.shop.coinEvents[eventId] = { coins: finalAmount, baseCoins: amount, kind: kind, at: Date.now(), meta: meta || null };
     state.shop.coins += finalAmount;
@@ -2232,6 +2257,7 @@
     gamEvaluateDailyBonuses(todayKey);
     gamEvaluateChallenges();
     gamCheckAchievements();
+    if (window.MaslulFeatures && window.MaslulFeatures.onTaskDone) { try { window.MaslulFeatures.onTaskDone(task); } catch (e) { console.error(e); } }
     saveState();
   }
 
@@ -2337,6 +2363,7 @@
     wrap.addEventListener('click', function (e) { if (e.target === wrap) closeOverlay(); });
     document.body.appendChild(wrap);
     wrap.querySelector('#levelup-continue').addEventListener('click', closeOverlay);
+    if (window.MaslulFeatures && window.MaslulFeatures.decorateLevelUp) { try { window.MaslulFeatures.decorateLevelUp(wrap, fromLevel, toLevel); } catch (e) { console.error(e); } }
     gamSpawnParticles(wrap, 18);
     var xpNumEl = wrap.querySelector('#levelup-xp-num');
     var startXP = Math.max(0, totalXP - (xpGained || 0));
@@ -4477,6 +4504,7 @@
     return html;
   }
   function shopTxLabel(tx) {
+    if (window.MaslulFeatures && window.MaslulFeatures.txLabel) { var ext = window.MaslulFeatures.txLabel(tx); if (ext) return ext; }
     if (tx.kind === 'task') return 'משימה: ' + (tx.meta && tx.meta.title || '');
     if (tx.kind === 'bonus') return (tx.meta && tx.meta.label) || 'בונוס יומי';
     if (tx.kind === 'achievement') return 'הישג: ' + (tx.meta && tx.meta.name || '');
@@ -7063,6 +7091,30 @@
     uid: uid, timeToMin: timeToMin, nowNextLater: nowNextLater,
     grantXPOnce: function (id, amount, kind, meta) { var r = grantXPOnce(id, amount, kind, meta); if (r) saveState(); return r; }, flushXP: function (anchor) { gamFlushEventQueue(anchor || null); },
     level: function () { return levelInfoFromXP(state.gam.totalXP).level; },
+    gam: {
+      levelInfo: function (xp) { return levelInfoFromXP(xp == null ? state.gam.totalXP : xp); }, xpForLevel: xpRequiredForLevel, levelTitle: levelTitleFor,
+      grantCoinsOnce: function (id, amount, kind, meta) { var r = grantCoinsOnce(id, amount, kind, meta); if (r) saveState(); return r; },
+      // the only way modules spend coins: checked, deducted and logged in one step
+      spend: function (amount, kind, meta) {
+        amount = Math.round(+amount);
+        if (!(amount > 0)) return { ok: false, reason: 'bad_amount' };
+        if (state.shop.coins < amount) return { ok: false, reason: 'insufficient_coins', missing: amount - state.shop.coins };
+        state.shop.coins -= amount;
+        shopLogTransaction({ type: 'spend', amount: amount, kind: kind, meta: meta || null, at: Date.now() });
+        saveState();
+        return { ok: true, balance: state.shop.coins };
+      },
+      previewXP: function (amount, kind, meta) { return Math.round(gamExactXP(amount, kind, meta) * 10) / 10; },
+      previewCoins: function (amount, kind, meta) { return Math.round(gamExactCoins(amount, kind, meta) * 10) / 10; },
+      addMod: function (type, fn) { if (GAM_EXT_MODS[type]) GAM_EXT_MODS[type].push(fn); },
+      txLabel: function (tx) { return shopTxLabel(tx); },
+      achievements: function () { return { list: ACHIEVEMENTS, ctx: gamAchievementContext(), unlocked: state.gam.achievements, coinMult: ACH_RARITY_COIN_MULT }; },
+      streakCalendarHtml: function () { return streakCalendarHtml(); },
+      isoWeekKey: isoWeekKey, taskMinutes: gamTaskDurationMin, taskXP: gamTaskXP,
+      playTone: function (f, d) { if (state.gam.settings.sound) gamPlayTone(f, d); },
+      particles: gamSpawnParticles, reducedMotion: prefersReducedMotion,
+      useStreakShield: function () { return shopUseStreakShield(); }
+    },
     habits: function () { return HABITS.slice(); },
     habitDef: function (h) {
       var c = (state.customHabits || []).filter(function (x) { return x.id === h.id; })[0];
