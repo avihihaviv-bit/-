@@ -78,7 +78,7 @@
   function clearErr(root, id) { var e = root.querySelector('#err-' + id), f = root.querySelector('[data-field="' + id + '"]'); if (e) e.textContent = ''; if (f) f.classList.remove('ft-bad'); }
   /* A record beats everything logged before it. The first day of an exercise only sets the baseline.
      weight: best estimated 1RM. bodyweight / time: no earlier set was at least as heavy AND at least as long. */
-  var PR_XP = 25;
+  var PR_XP = 50;
   function isRecord(name, kg, reps, type) {
     var old = setsOf(name); if (!(reps > 0) || !old.some(function (e) { return setDate(e) < tk(); })) return false;
     if (type === 'weight') { var b = Math.max.apply(null, old.map(function (e) { return C.e1rm(e.kg, e.reps); })); return b > 0 && C.e1rm(kg, reps) > b; }

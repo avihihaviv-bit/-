@@ -75,7 +75,7 @@
   function suggestion(e) { var ls = lastSession(e.id); if (!ls) return null; return e.unit === 'sec' ? ls.best + 5 : ls.best + 1; }
   function fmtSet(e, val, kg) { return unitLbl(e && e.unit, val) + (kg ? ' + ' + kg + ' ק״ג' : ''); }
   function logSet(id, val, kg) {
-    var c = cs(), e = exById(id), pr = isPR(id, val, kg), prevBest = best(id), prXP = exLog(id).some(function (l) { return l.date < tk(); }) ? 25 : 5;
+    var c = cs(), e = exById(id), pr = isPR(id, val, kg), prevBest = best(id), prXP = exLog(id).some(function (l) { return l.date < tk(); }) ? 50 : 5;
     c.log.push({ id: api().uid(), exId: id, val: val, kg: kg || 0, date: tk(), at: Date.now(), pr: pr });
     save();
     if (pr) { var got = api().grantXPOnce('calispr:' + id + ':' + val + ':' + (kg || 0), prXP, 'fitness', { label: 'שיא קליסטניקס' }); confetti(80); api().toast('🏆 שיא חדש ב' + e.name + ': ' + fmtSet(e, val, kg) + (got ? ' · +' + got.amount + ' XP' : ''), 'success'); }
