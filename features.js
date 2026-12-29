@@ -111,13 +111,13 @@
     var views = [['today', 'היום'], ['all', 'הכל'], ['board', 'לוח Kanban'], ['matrix', 'מטריצת אייזנהאואר'], ['overdue', 'באיחור'], ['upcoming', 'עתידיות'], ['archive', 'ארכיון']];
     var cats = S().todo.categories;
     el.innerHTML =
-      '<div class="page-head"><div><h2 class="page-title">משימות</h2><p class="page-sub">כל מה שצריך לעשות, במקום אחד. <kbd>N</kbd> להוספה מהירה מכל מסך</p></div>' +
+      '<div class="page-head"><div><h2 class="page-title">משימות</h2><p class="page-sub">כל מה שצריך לעשות, במקום אחד.<span class="po-kbd"> <kbd>N</kbd> להוספה מהירה מכל מסך</span></p></div>' +
         '<button class="btn btn-primary" id="tk-add">' + ic('plus') + 'משימה</button></div>' +
       '<div class="fx-tabs" role="tablist">' + views.map(function (v) {
         var c = (v[0] === 'board' || v[0] === 'matrix') ? '' : (counts[v[0]] ? '<span class="fx-tab-count' + (v[0] === 'overdue' ? ' danger' : '') + '">' + counts[v[0]] + '</span>' : '');
         return '<button role="tab" class="fx-tab' + (taskUI.view === v[0] ? ' active' : '') + '" data-tk-view="' + v[0] + '">' + v[1] + c + '</button>';
       }).join('') + '</div>' +
-      '<div class="fx-quickbar"><input type="text" id="tk-quick" placeholder="הוספה מהירה: ״לקנות חלב מחר 18:00 !גבוה #בית״" maxlength="160"><button class="btn btn-primary btn-sm" id="tk-quick-btn">' + ic('plus') + '</button></div>' +
+      '<div class="fx-quickbar"><input type="text" id="tk-quick" placeholder="הוספה מהירה: ״לקנות חלב מחר 18:00 !גבוה #בית״" maxlength="160"><button class="btn btn-primary btn-sm" id="tk-quick-btn" aria-label="הוסף משימה">' + ic('plus') + '</button></div>' +
       '<div class="fx-toolbar">' +
         '<div class="fx-search">' + ic('search') + '<input type="search" id="tk-q" placeholder="חיפוש במשימות" value="' + esc(taskUI.q) + '"></div>' +
         '<select id="tk-f-pri" aria-label="סינון לפי חשיבות"><option value="">כל החשיבויות</option>' + Object.keys(PRI).map(function (p) { return '<option value="' + p + '"' + (taskUI.priority === p ? ' selected' : '') + '>' + PRI[p].label + '</option>'; }).join('') + '</select>' +
@@ -365,7 +365,7 @@
     var html = '<div class="page-head"><div><h2 class="page-title">מחברת</h2><p class="page-sub">Inbox לרעיונות שעוד לא סווגו, ופתקים אישיים</p></div></div>' +
       '<div class="fx-tabs"><button class="fx-tab' + (notesUI.tab === 'inbox' ? ' active' : '') + '" data-nt-tab="inbox">Inbox' + (st.inbox.length ? '<span class="fx-tab-count">' + st.inbox.length + '</span>' : '') + '</button><button class="fx-tab' + (notesUI.tab === 'notes' ? ' active' : '') + '" data-nt-tab="notes">פתקים<span class="fx-tab-count">' + st.notes.length + '</span></button></div>';
     if (notesUI.tab === 'inbox') {
-      html += '<div class="fx-quickbar"><input type="text" id="ib-in" placeholder="רעיון, משימה, משהו לזכור… Enter לשמירה" maxlength="300"><button class="btn btn-primary btn-sm" id="ib-add">' + ic('plus') + '</button></div>' +
+      html += '<div class="fx-quickbar"><input type="text" id="ib-in" placeholder="רעיון, משימה, משהו לזכור… Enter לשמירה" maxlength="300"><button class="btn btn-primary btn-sm" id="ib-add" aria-label="שמור">' + ic('plus') + '</button></div>' +
         (st.inbox.length ? '<div class="fx-task-list">' + st.inbox.map(function (it) {
           return '<div class="fx-inbox-item"><div class="fx-task-body"><div class="fx-task-title">' + esc(it.text) + '</div><div class="page-sub" style="font-size:11.5px;">' + new Date(it.at).toLocaleString('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
             '<div class="fx-inbox-actions"><button class="fx-mini" data-ib-task="' + it.id + '">' + ic('check') + 'למשימה</button><button class="fx-mini" data-ib-note="' + it.id + '">' + ic('note') + 'לפתק</button><button class="fx-mini" data-ib-del="' + it.id + '" aria-label="מחק">' + ic('trash') + '</button></div></div>';
@@ -1728,7 +1728,7 @@
         if (!list.length) { box2.innerHTML = '<p class="page-sub">' + (window.indexedDB ? 'עוד אין גיבויים. הראשון ייווצר היום.' : 'הדפדפן לא תומך ב-IndexedDB, אז יש להשתמש בייצוא ידני.') + '</p>'; return; }
         var label = { daily: 'יומי', manual: 'ידני', 'before-restore': 'לפני שחזור', 'before-reset': 'לפני איפוס', 'before-migration': 'לפני שדרוג' };
         box2.innerHTML = '<div class="fx-task-list">' + list.map(function (s) {
-          return '<div class="fx-day-row"><span class="fx-day-time">' + new Date(s.at).toLocaleString('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span><span class="fx-chip">' + (label[s.reason] || s.reason) + '</span><span style="flex:1"></span><button class="fx-mini" data-snap-dl="' + esc(s.id) + '">' + ic('download') + '</button><button class="fx-mini" data-snap-rs="' + esc(s.id) + '">שחזר</button></div>';
+          return '<div class="fx-day-row"><span class="fx-day-time">' + new Date(s.at).toLocaleString('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span><span class="fx-chip">' + (label[s.reason] || s.reason) + '</span><span style="flex:1"></span><button class="fx-mini" aria-label="הורד גיבוי" data-snap-dl="' + esc(s.id) + '">' + ic('download') + '</button><button class="fx-mini" data-snap-rs="' + esc(s.id) + '">שחזר</button></div>';
         }).join('') + '</div>';
         on(box2, '[data-snap-dl]', 'click', function (b) { var s = list.filter(function (x) { return x.id === b.dataset.snapDl; })[0]; downloadJSON(C.makeBackup(JSON.parse(s.data), s.at), 'maslul-' + s.id.replace(/[:]/g, '-') + '.json'); });
         on(box2, '[data-snap-rs]', 'click', function (b) {

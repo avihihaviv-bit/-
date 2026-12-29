@@ -140,7 +140,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .num { font-family: "JetBrains Mono", "Rubik", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
   button { font-family: inherit; }
   input, select, textarea { font-family: inherit; }
@@ -541,12 +541,12 @@
   .t-check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border-strong); flex-shrink: 0; cursor: pointer; background: transparent; position: relative; }
   .t-check::before { content: ''; position: absolute; inset: -12px; }
   .t-check.done { background: var(--cat, var(--accent)); border-color: var(--cat, var(--accent)); }
-  .t-check.done::after { content: ""; position: absolute; inset: 0; margin: auto; width: 5px; height: 9px; border-bottom: 2px solid var(--accent-ink); border-inline-end: 2px solid var(--accent-ink); transform: rotate(35deg) translate(-1px,-2px); }
+  .t-check.done::after { content: ""; position: absolute; inset: 0; margin: auto; width: 5px; height: 9px; border-bottom: 2px solid var(--accent-ink); border-right: 2px solid var(--accent-ink); transform: rotate(40deg) translate(-1px,-2px); }
   .t-time { font-size: 12px; color: var(--text-soft); flex: 0 0 42px; }
   .t-title { flex: 1; font-size: 14.5px; font-weight: 500; }
   .t-row.done .t-title { text-decoration: line-through; color: var(--text-faint); }
   .t-cat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cat, var(--accent)); flex-shrink: 0; }
-  .t-xp-badge { font-size: 10.5px; color: var(--accent); font-family: "JetBrains Mono", monospace; flex-shrink: 0; opacity: .8; }
+  .t-xp-badge { font-size: 10.5px; color: var(--accent); font-family: "JetBrains Mono", "Rubik", monospace; flex-shrink: 0; opacity: .8; }
   .empty-msg { text-align: center; color: var(--text-soft); padding: 30px 0; font-size: 14px; }
 
   /* habits */
@@ -792,7 +792,7 @@
   .gc-level-ring.frame-neon { box-shadow: 0 0 0 2px #22d3ee, 0 0 14px 2px rgba(34,211,238,.55); }
   .gc-level-ring.frame-gold { box-shadow: 0 0 0 2px #f59e0b, 0 0 14px 2px rgba(245,158,11,.5); }
   .gc-level-ring.frame-cosmic { box-shadow: 0 0 0 2px #a78bfa, 0 0 18px 3px rgba(167,139,250,.55); background: conic-gradient(#a78bfa calc(var(--gc-pct, 0) * 1%), var(--surface-3) 0); }
-  .gc-level-num { position: relative; z-index: 1; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 18px; }
+  .gc-level-num { position: relative; z-index: 1; font-family: "JetBrains Mono", "Rubik", monospace; font-weight: 800; font-size: 18px; }
   .gc-title-col .gc-title { font-weight: 700; font-size: 15px; }
   .gc-title-col .gc-sub { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
   .gc-date { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
@@ -801,12 +801,12 @@
   .gc-bar-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transform: scaleX(0); transform-origin: right; transition: transform 0.9s var(--ease-out); }
   .gc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; position: relative; z-index: 1; }
   .gc-stat { text-align: center; }
-  .gc-stat b { display: block; font-family: "JetBrains Mono", monospace; font-size: 15px; }
+  .gc-stat b { display: block; font-family: "JetBrains Mono", "Rubik", monospace; font-size: 15px; }
   .gc-stat span { font-size: 10.5px; color: var(--text-faint); }
   .gc-more-btn { margin-top: 14px; width: 100%; position: relative; z-index: 1; }
 
   .xp-toast-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9000; }
-  .xp-toast { position: absolute; display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 800; font-family: "JetBrains Mono", monospace; font-size: 15px; padding: 6px 12px; border-radius: 999px; box-shadow: 0 6px 20px var(--shadow); animation: xp-float 1.4s var(--ease-out) forwards; }
+  .xp-toast { position: absolute; display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 800; font-family: "JetBrains Mono", "Rubik", monospace; font-size: 15px; padding: 6px 12px; border-radius: 999px; box-shadow: 0 6px 20px var(--shadow); animation: xp-float 1.4s var(--ease-out) forwards; }
   @keyframes xp-float { 0% { opacity: 0; transform: translateY(0) scale(0.8); } 15% { opacity: 1; transform: translateY(-6px) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(0.95); } }
   .task-xp-glow { position: relative; }
   .task-xp-glow::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); opacity: 0; pointer-events: none; animation: task-glow 0.7s var(--ease-out); }
@@ -822,14 +822,14 @@
   @keyframes lv-glow-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   .levelup-tag { position: relative; font-size: 12px; letter-spacing: 2px; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
   .levelup-levels { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 10px; }
-  .levelup-old { font-size: 22px; color: var(--text-faint); font-family: "JetBrains Mono", monospace; }
+  .levelup-old { font-size: 22px; color: var(--text-faint); font-family: "JetBrains Mono", "Rubik", monospace; }
   .levelup-arrow { color: var(--text-faint); }
-  .levelup-new { font-size: 44px; font-weight: 800; font-family: "JetBrains Mono", monospace; color: var(--text); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .levelup-new { font-size: 44px; font-weight: 800; font-family: "JetBrains Mono", "Rubik", monospace; color: var(--text); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 70%, transparent); }
   .levelup-title { position: relative; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
   .levelup-msg { position: relative; font-size: 13px; color: var(--text-soft); margin-bottom: 18px; }
-  .levelup-xp { position: relative; font-size: 12px; color: var(--text-faint); margin-bottom: 18px; font-family: "JetBrains Mono", monospace; }
+  .levelup-xp { position: relative; font-size: 12px; color: var(--text-faint); margin-bottom: 18px; font-family: "JetBrains Mono", "Rubik", monospace; }
   .levelup-stack { position: relative; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
-  .levelup-stack span { background: var(--surface-3); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-family: "JetBrains Mono", monospace; }
+  .levelup-stack span { background: var(--surface-3); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-family: "JetBrains Mono", "Rubik", monospace; }
 
   .ach-toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9400; background: var(--surface-2); border: 1px solid var(--accent-2); border-radius: var(--radius-m); padding: 12px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px var(--shadow); animation: ach-in-out 3.6s var(--ease-in-out) forwards; max-width: 90vw; }
   @keyframes ach-in-out { 0% { opacity: 0; transform: translateX(-50%) translateY(14px); } 8% { opacity: 1; transform: translateX(-50%) translateY(0); } 90% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(14px); } }
@@ -843,7 +843,7 @@
   .bonus-toast .bt-ic { color: var(--accent); flex-shrink: 0; }
   .bonus-toast.perfect .bt-ic { color: var(--accent-2); animation: ach-icon-pop 0.5s var(--ease-out) 0.18s both; }
   .bonus-toast .bt-label { font-weight: 700; font-size: 13.5px; }
-  .bonus-toast .bt-xp { font-size: 11.5px; color: var(--text-soft); font-family: "JetBrains Mono", monospace; }
+  .bonus-toast .bt-xp { font-size: 11.5px; color: var(--text-soft); font-family: "JetBrains Mono", "Rubik", monospace; }
 
   .gam-particle { position: absolute; top: 50%; left: 50%; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
 
@@ -863,7 +863,7 @@
   .ss-lbl { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
   .ss-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 0; border-top: 1px solid var(--border); }
   .ss-fact { font-size: 13px; color: var(--text-soft); background: var(--surface-2); border-radius: var(--radius-m); padding: 10px 12px; margin-top: 8px; }
-  .stat-tile .st-val { font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 19px; }
+  .stat-tile .st-val { font-family: "JetBrains Mono", "Rubik", monospace; font-weight: 800; font-size: 19px; }
   .stat-tile .st-lbl { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
   .xp-chart-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 16px; margin-bottom: 16px; }
   .xp-chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -871,7 +871,7 @@
   .cat-bar-row .cb-label { width: 90px; flex-shrink: 0; color: var(--text-soft); }
   .cat-bar-track { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
   .cat-bar-fill { height: 100%; width: 100%; border-radius: 999px; transform: scaleX(0); transform-origin: right; transition: transform 0.6s var(--ease-out); }
-  .cat-bar-row .cb-num { width: 32px; text-align: left; font-family: "JetBrains Mono", monospace; color: var(--text-faint); }
+  .cat-bar-row .cb-num { width: 32px; text-align: left; font-family: "JetBrains Mono", "Rubik", monospace; color: var(--text-faint); }
 
   .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .ach-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 14px; text-align: center; position: relative; }
@@ -881,13 +881,13 @@
   .ach-card.unlocked .ach-icn { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink); }
   .ach-card .ach-name { font-weight: 700; font-size: 12.5px; margin-bottom: 3px; }
   .ach-card .ach-desc { font-size: 10.5px; color: var(--text-faint); line-height: 1.4; }
-  .ach-card .ach-date { font-size: 9.5px; color: var(--text-faint); margin-top: 6px; font-family: "JetBrains Mono", monospace; }
+  .ach-card .ach-date { font-size: 9.5px; color: var(--text-faint); margin-top: 6px; font-family: "JetBrains Mono", "Rubik", monospace; }
   .ach-rarity { position: absolute; top: 8px; left: 8px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.4px; padding: 2px 6px; border-radius: 999px; text-transform: uppercase; }
   .ach-rarity.common { background: var(--surface-3); color: var(--text-faint); }
   .ach-rarity.rare { background: color-mix(in srgb, var(--cat-social) 25%, transparent); color: var(--cat-social); }
   .ach-rarity.epic { background: color-mix(in srgb, var(--cat-personal) 25%, transparent); color: var(--cat-personal); }
   .ach-rarity.legendary { background: color-mix(in srgb, var(--accent-2) 25%, transparent); color: var(--accent-2); }
-  .ach-card .ach-prog { font-size: 10px; color: var(--text-faint); margin-top: 4px; font-family: "JetBrains Mono", monospace; }
+  .ach-card .ach-prog { font-size: 10px; color: var(--text-faint); margin-top: 4px; font-family: "JetBrains Mono", "Rubik", monospace; }
   .ach-toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .ach-search { flex: 1; min-width: 140px; padding: 8px 12px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; }
   .ach-cat-tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
@@ -897,7 +897,7 @@
   .chal-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 14px; margin-bottom: 10px; }
   .chal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
   .chal-top .ct-title { font-weight: 600; font-size: 13.5px; }
-  .chal-top .ct-xp { font-size: 11.5px; color: var(--accent); font-family: "JetBrains Mono", monospace; flex-shrink: 0; }
+  .chal-top .ct-xp { font-size: 11.5px; color: var(--accent); font-family: "JetBrains Mono", "Rubik", monospace; flex-shrink: 0; }
   .chal-card.done { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
   .chal-bar-track { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
   .chal-bar-fill { height: 100%; width: 100%; border-radius: 999px; background: var(--success); transform: scaleX(0); transform-origin: right; transition: transform 0.6s var(--ease-out); }
@@ -1010,7 +1010,7 @@
   .xpval-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   @media (min-width: 560px) { .xpval-grid { grid-template-columns: repeat(3, 1fr); } }
   .xpval-field label { display: block; font-size: 11.5px; color: var(--text-soft); margin-bottom: 4px; }
-  .xpval-field input { width: 100%; padding: 7px 9px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  .xpval-field input { width: 100%; padding: 7px 9px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: "JetBrains Mono", "Rubik", monospace; font-size: 13px; }
   .switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .switch span { position: absolute; inset: 0; background: var(--surface-3); border-radius: 999px; transition: background 0.2s; cursor: pointer; }
@@ -1024,6 +1024,7 @@
 </style>
 <link rel="stylesheet" href="features.css">
 <link rel="stylesheet" href="rpg.css">
+<link rel="stylesheet" href="polish.css">
 
 <script>
   window.addEventListener('error', function (e) {
@@ -1116,6 +1117,7 @@
 <script src="calsync.js"></script>
 <script src="boost.js"></script>
 <script src="rpg.js"></script>
+<script src="polish.js"></script>
 <script>
 (function () {
   'use strict';
@@ -4350,7 +4352,7 @@
         '<button class="btn btn-primary btn-sm" data-shop-tab-btn="shop">' + icon('wallet') + 'חנות' + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="inventory">' + icon('more') + 'מלאי' + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="tree">' + icon('flag') + 'עץ שדרוגים' + '</button>' +
-        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="settings">' + icon('settings') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-shop-tab-btn="settings" aria-label="הגדרות החנות">' + icon('settings') + '</button>' +
       '</div>' +
     '</div>';
   }
@@ -5387,7 +5389,7 @@
 
     var tpls = allTemplates();
     el.innerHTML =
-      '<div class="page-head"><div><h2 class="page-title">לוח יומי</h2><p class="page-sub">' + new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p></div>' +
+      '<div class="page-head"><div><h2 class="page-title">שגרה יומית</h2><p class="page-sub">' + new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p></div>' +
         '<div style="display:flex;gap:8px;">' +
           (isCustomTemplate(currentTpl) ? '<button class="btn btn-ghost btn-sm" id="save-tpl-btn">' + icon('check') + 'שמור כתבנית' + '</button>' : '') +
           '<button class="btn btn-primary" id="add-task-btn">' + icon('plus') + 'פעילות' + '</button>' +
@@ -5561,18 +5563,18 @@
   function renderHabits() {
     var el = document.getElementById('panel-habits');
     el.innerHTML = '<div class="page-head"><div><h2 class="page-title">הרגלים</h2><p class="page-sub">סימון יומי ורצף ימים</p></div></div>' +
+      '<div class="grid-3" style="margin-bottom:16px;">' + HABITS.map(habitMiniHtml).join('') + '</div>' +
       '<div class="card" style="margin-bottom:16px;">' +
         '<h3 style="margin-bottom:4px;">השבוע</h3>' +
         '<p class="page-sub" style="margin-bottom:10px;">🏋️ יום אימון מתוכנן (' + workoutWeekdays().slice().sort().map(function (d) { return 'אבגדהוש'[d] + '׳'; }).join(', ') + ') · 🚫🙏 שבת או חג - לא מניחים תפילין</p>' +
         weekStripHtml() +
       '</div>' +
-      '<div class="grid-3">' + HABITS.map(habitMiniHtml).join('') + '</div>' +
       '<div class="card" style="margin-top:16px;">' +
         '<div class="settings-row" style="border:none;padding:0;"><div><div class="lbl">לוח שנה</div><div class="desc">רשימת החגים הקרובים שבהם לא מניחים תפילין</div></div>' +
         '<button class="btn btn-ghost btn-sm" id="open-yearly-holidays">' + icon('flag') + 'הצג' + '</button></div>' +
       '</div>';
     Array.prototype.forEach.call(el.querySelectorAll('[data-habit-toggle]'), function (b) {
-      b.addEventListener('click', function () { toggleHabit(b.dataset.habitToggle); renderHabits(); });
+      b.addEventListener('click', function () { toggleHabit(b.dataset.habitToggle); renderPanelContent('habits'); });
     });
     document.getElementById('open-yearly-holidays').addEventListener('click', openYearlyHolidaysModal);
   }
@@ -6439,8 +6441,8 @@
   function renderGoals() {
     var el = document.getElementById('panel-goals');
     el.innerHTML =
-      '<div class="page-head"><div><h2 class="page-title">יעדים</h2><p class="page-sub">יעדים ארוכי טווח, מפורקים לשלבים קטנים</p></div>' +
-        '<button class="btn btn-primary" id="add-goal-btn">' + icon('plus') + 'יעד' + '</button></div>' +
+      '<div class="page-head"><div><h2 class="page-title">מטרות</h2><p class="page-sub">מטרות ארוכות טווח, מחולקות לשלבים קטנים</p></div>' +
+        '<button class="btn btn-primary" id="add-goal-btn">' + icon('plus') + 'מטרה' + '</button></div>' +
       (state.goals.length ? state.goals.map(goalCardHtml).join('') : '<p class="empty-msg">אין עדיין יעדים. תתחיל מאחד.</p>');
 
     document.getElementById('add-goal-btn').addEventListener('click', openNewGoalModal);
@@ -6587,7 +6589,7 @@
         (state.money.ideas.length ? '<ul class="ms-list">' + state.money.ideas.map(function (idea) {
           return '<li class="ms-item"><span class="ms-title">' + escapeAttr(idea.title) + '</span><button class="ms-del" data-idea-del="' + idea.id + '" aria-label="מחק רעיון">' + icon('x') + '</button></li>';
         }).join('') + '</ul>' : '<p class="page-sub" style="margin-bottom:10px;">עדיין אין רעיונות - תוסיף את הראשון.</p>') +
-        '<div class="ms-add-row"><input type="text" class="ms-input" id="idea-input" maxlength="80" placeholder="למשל: חנות אונליין לנעליים"><button class="btn btn-ghost btn-sm" id="idea-add-btn">' + icon('plus') + '</button></div>' +
+        '<div class="ms-add-row"><input type="text" class="ms-input" id="idea-input" maxlength="80" placeholder="למשל: חנות אונליין לנעליים"><button class="btn btn-ghost btn-sm" id="idea-add-btn" aria-label="הוסף רעיון">' + icon('plus') + '</button></div>' +
       '</div>' +
       '<div class="card">' +
         '<h3 style="margin-bottom:10px;">תנועות אחרונות</h3>' +
@@ -6750,7 +6752,7 @@
       (items.length ? '<ul class="ms-list">' + items.map(function (it) {
         return '<li class="ms-item"><span class="ms-title">' + escapeAttr(it.title) + '</span><button class="ms-del" data-' + idPrefix + '-del="' + it.id + '" aria-label="מחק">' + icon('x') + '</button></li>';
       }).join('') + '</ul>' : '<p class="page-sub" style="margin-bottom:10px;">עדיין ריק - תוסיף את הראשון.</p>') +
-      '<div class="ms-add-row"><input type="text" class="ms-input" id="' + idPrefix + '-input" maxlength="80" placeholder="' + escapeAttr(placeholder) + '"><button class="btn btn-ghost btn-sm" id="' + idPrefix + '-add-btn">' + icon('plus') + '</button></div>' +
+      '<div class="ms-add-row"><input type="text" class="ms-input" id="' + idPrefix + '-input" maxlength="80" placeholder="' + escapeAttr(placeholder) + '"><button class="btn btn-ghost btn-sm" id="' + idPrefix + '-add-btn" aria-label="הוסף">' + icon('plus') + '</button></div>' +
     '</div>';
   }
   function wireSimpleListSection(el, idPrefix, parentObj, key) {
@@ -6805,7 +6807,7 @@
       '<div class="exam-add-row">' +
         '<input type="text" class="ms-input" id="exam-input" maxlength="60" placeholder="למשל: מבחן במתמטיקה">' +
         '<input type="date" id="exam-date-input">' +
-        '<button class="btn btn-ghost btn-sm" id="exam-add-btn">' + icon('plus') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="exam-add-btn" aria-label="הוסף מבחן">' + icon('plus') + '</button>' +
       '</div>' +
     '</div>';
   }
@@ -6869,7 +6871,7 @@
         '<input type="text" class="ms-input" id="tt-subject-input" maxlength="40" placeholder="מקצוע / הפסקה">' +
         '<input type="time" id="tt-start-input">' +
         '<input type="time" id="tt-end-input">' +
-        '<button class="btn btn-ghost btn-sm" id="tt-add-btn">' + icon('plus') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="tt-add-btn" aria-label="הוסף שיעור">' + icon('plus') + '</button>' +
       '</div>' +
     '</div>';
   }
@@ -6900,11 +6902,11 @@
     var el = document.getElementById('panel-learning');
     el.innerHTML =
       '<div class="page-head"><div><h2 class="page-title">למידה</h2><p class="page-sub">מערכת שעות, שיעורי בית, שיטות למידה וטיפים</p></div></div>' +
-      examTipsCardHtml() +
       timetableCardHtml() +
       examCardHtml(state.learning.exams) +
       simpleListCardHtml('שיעורי בית', '📚', state.learning.homework, 'hw', 'למשל: תרגילים במתמטיקה עמ׳ 12') +
-      simpleListCardHtml('שיטות למידה', '🧠', state.learning.methods, 'method', 'למשל: כרטיסיות זיכרון, פומודורו 25 דק׳');
+      simpleListCardHtml('שיטות למידה', '🧠', state.learning.methods, 'method', 'למשל: כרטיסיות זיכרון, פומודורו 25 דק׳') +
+      examTipsCardHtml();
     wireTimetableSection(el);
     wireExamSection(el);
     wireSimpleListSection(el, 'hw', state.learning, 'homework');
